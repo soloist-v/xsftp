@@ -1,0 +1,53 @@
+{
+  "plan": [
+    {
+      "name": "trace-pinned16",
+      "engine": "trace",
+      "requests": 16,
+      "mode": "pinned"
+    },
+    {
+      "name": "trace-pinned20",
+      "engine": "trace",
+      "requests": 20,
+      "mode": "pinned"
+    }
+  ],
+  "repeats": 1,
+  "ordering_seed": 2810,
+  "rtt_ms": 100,
+  "rate_mib_per_direction": 32,
+  "binaries": {
+    "current": {
+      "path": "/var/home/vincent-yang/workspace/projects/xsftp/target/throughput-diagnosis/current",
+      "sha256": "dd4aa676f006dcb8c0d0d33d057e4273d384a79b70d191dee0984a19ce02fb6b"
+    },
+    "trace": {
+      "path": "/var/home/vincent-yang/workspace/projects/xsftp/target/throughput-diagnosis/trace",
+      "sha256": "8c082dd038a264365be2d397ff46ab5035b7802dda8625835a308f3e67966900"
+    }
+  },
+  "executed": [
+    {
+      "label": "r0-0-trace-pinned16",
+      "records": 2,
+      "elapsed_seconds": 19.75900963300228
+    },
+    {
+      "label": "r0-1-trace-pinned20",
+      "records": 2,
+      "elapsed_seconds": 18.280983630000264
+    }
+  ],
+  "seeds": {
+    "64": {
+      "bytes": 67108864,
+      "sha256": "d9b3d09dc3e1f918746030caf9e26cfb1a7a7a2c09fd884cd145a821bcdfdd10"
+    }
+  },
+  "temporary_keys_seed_and_daemon_cleaned": true,
+  "proxy": {
+    "bytes": 269337732,
+    "peak_queued_chunks": 46
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "platform": "Linux-7.2.11-ogc4.1.fc44.x86_64-x86_64-with-glibc2.43",
+  "source_sha256": {
+    "crates/xsftp-sftp/src/control.rs": "40fb3ab2079139ee7f7e422caef7f33fa4ec66f8ac08833b4b531c25dd4faf95",
+    "crates/xsftp-sftp/src/lib.rs": "1657eec2b48cfa33911a2497a97ae2cbdfe83fd68127d902fb850c9a5ed9e61e",
+    "crates/xsftp-sftp/src/connection.rs": "e5153857fef2c2cb84472fcdd6daf15eef7b4d00d3fb7f8b57f49fee6cb26b28",
+    "crates/xsftp-sftp/src/writer.rs": "cf09f49d2a6930ba7a93a87f638fbaf1bf3251f227d520ae619a272a322339ca",
+    "crates/xsftp-sftp/src/reader.rs": "20b7224f75810efd6e39c2c1d2df94bc9246d49220a818baecc40916269c066b",
+    "crates/xsftp-sftp/src/client.rs": "044930d63bdebccdd548e0764b2fbf7c7b0c8a3c0740ed0cf897365d67667ade",
+    "crates/xsftp-sftp/examples/parameter_sweep.rs": "a24ba6dbd87d9af8fa0d4a120319e3cc2e418181b4327e5f7b6f902c72949595",
+    "crates/xsftp-sftp/examples/controller_cost.rs": "df4432fb7f6eca44d8fb1cf2992104c4680e581347c30f710e7310980d3f3e4a",
+    "crates/xsftp-sftp/examples/support/ssh.rs": "c3676b115008e0e4e1a3c4659ec8cf0d8ddef9026894b238e131ced862b68001",
+    "crates/xsftp-sftp/experiments/run_feedback_diagnosis.py": "41f7025805a9721859f46b07d52fd7a01d2a17cdc669339a16eb0ab98abb2fbe",
+    "crates/xsftp-sftp/experiments/analyze_feedback_diagnosis.py": "7a09291460b2e508a8d881846104812b999e12d96a67b72007c2c5bba1793284",
+    "Cargo.lock": "da1c35889c03de50f6c13c4f9f5ca6102406ea9d068d9e1e2a9fed66bd778685"
+  },
+  "production_scheduler_matches_measured_current_and_preinvestigation_source": true,
+  "harness_post_measurement_change": "Shared-seed validation moved before remote scratch creation; usage text clarified. Exact measured harness is archived separately.",
+  "restored_workspace_example_sha256": "e42ce11cbf8502842bc309778ba163f9df9e2b264e8e141e7a44ec0a060cbc98",
+  "checks": {
+    "verified_transfers": 90,
+    "workspace_passed": 288,
+    "workspace_ignored": 3,
+    "sftp_clippy": "passed",
+    "sftp_format": "passed",
+    "python_compile": "passed",
+    "production_scheduler_unchanged": true
+  }
+}

@@ -1,0 +1,358 @@
+--- a/crates/xsftp-sftp/src/control.rs
++++ b/crates/xsftp-sftp/src/control.rs
+@@ -11,6 +11,7 @@
+ const MIN_EPOCH: Duration = Duration::from_millis(200);
+ const RATE_MARGIN: f64 = 0.05;
+ const MAX_NOISE: f64 = 0.15;
++const RATE_DRIFT: f64 = 0.20;
+ 
+ #[derive(Clone)]
+ pub(crate) struct Controller(Arc<Shared>);
+@@ -134,7 +135,7 @@
+                 .map(|r| r.sample.latency * 2)
+                 .unwrap_or(MIN_EPOCH)
+                 .max(Duration::from_millis(500));
+-            if idle >= horizon || state.invalidated {
++            if idle >= horizon {
+                 if let Some(trial) = state.trial.take() {
+                     state.resize(trial.from.limit, now, &self.0);
+                 }
+@@ -143,7 +144,9 @@
+                 state.deferred = None;
+                 state.peak_rate = 0.0;
+                 state.fast = true;
+-                state.invalidated = false;
++                state.next = Direction::Up;
++                state.hold = 0;
++                state.backoff = 2;
+                 state.warmed = false;
+                 state.epoch = Epoch::new(now);
+             }
+@@ -307,7 +310,6 @@
+     enabled: bool,
+     demand: bool,
+     waiting: bool,
+-    invalidated: bool,
+     warmed: bool,
+     idle_since: Instant,
+     epoch: Epoch,
+@@ -336,7 +338,6 @@
+             enabled: true,
+             demand: false,
+             waiting: false,
+-            invalidated: false,
+             warmed: false,
+             idle_since: now,
+             epoch: Epoch::new(now),
+@@ -421,7 +422,25 @@
+         if !valid {
+             self.pair = None;
+             self.deferred = None;
+-            self.invalidated |= self.trial.is_some();
++            // Missing demand/fullness invalidates this measurement, not the
++            // path. Abandon an unverified probe without forgetting the stable
++            // setting or restarting fast growth on the next caller operation.
++            self.abandon_probe(now, shared);
++            return;
++        }
++        // A clearly harmful shrink need not consume a second measurement
++        // epoch. Only valid, well-supplied traffic can trigger this shortcut;
++        // ordinary acceptance still requires the full measurement pair.
++        if self.pair.is_none()
++            && self.trial.as_ref().is_some_and(|trial| {
++                trial.direction == Direction::Down
++                    && sample.rate
++                        < trial.from.sample.rate
++                            * (1.0 - RATE_DRIFT.max(2.0 * trial.from.sample.noise))
++            })
++        {
++            let trial = self.trial.take().unwrap();
++            self.reject_probe(trial, now, shared);
+             return;
+         }
+         let Some(previous) = self.pair.take() else {
+@@ -438,16 +457,42 @@
+ 
+     fn apply(&mut self, sample: Measurement, now: Instant, shared: &Shared) {
+         if sample.noise > MAX_NOISE {
+-            if let Some(trial) = self.trial.take() {
+-                self.resize(trial.from.limit, now, shared);
+-                self.reference = Some(trial.from);
+-            }
++            self.abandon_probe(now, shared);
+             if self.reference.is_some() {
+                 self.hold = self.backoff;
+             }
+             return;
+         }
+         self.evaluate(sample, now, shared);
++    }
++
++    fn abandon_probe(&mut self, now: Instant, shared: &Shared) {
++        if let Some(trial) = self.trial.take() {
++            self.resize(trial.from.limit, now, shared);
++            self.reference = Some(trial.from);
++            // An unmeasurable startup probe has not disproved growth. Keep
++            // startup responsive after a brief caller pause, while a settled
++            // controller retains its cooldown and smaller exploration step.
++            if !self.fast {
++                self.hold = self.backoff;
++            }
++        }
++    }
++
++    fn reject_probe(&mut self, trial: Trial, now: Instant, shared: &Shared) {
++        self.resize(trial.from.limit, now, shared);
++        self.reference = Some(trial.from);
++        self.fast = false;
++        self.next = if trial.direction == Direction::Up {
++            Direction::Down
++        } else {
++            Direction::Up
++        };
++        // Both directions pay for failed probes. In particular, a failed
++        // increase is not followed immediately by a throughput-losing shrink.
++        // Fresh evidence of a changed path can bypass this bounded cooldown.
++        self.hold = self.backoff;
++        self.backoff = (self.backoff * 2).min(8);
+     }
+ 
+     fn evaluate(&mut self, sample: Measurement, now: Instant, shared: &Shared) {
+@@ -478,22 +523,7 @@
+                 // it is also the baseline for the next probe.
+                 self.begin_probe(self.reference.unwrap(), now, shared);
+             } else {
+-                self.resize(trial.from.limit, now, shared);
+-                self.reference = Some(trial.from);
+-                self.fast = false;
+-                self.next = if trial.direction == Direction::Up {
+-                    Direction::Down
+-                } else {
+-                    Direction::Up
+-                };
+-                self.hold = if trial.direction == Direction::Up {
+-                    0
+-                } else {
+-                    self.backoff
+-                };
+-                if trial.direction == Direction::Down {
+-                    self.backoff = (self.backoff * 2).min(8);
+-                }
++                self.reject_probe(trial, now, shared);
+             }
+             return;
+         }
+@@ -501,8 +531,11 @@
+             // Revalidate the unchanged setting: a changed path/server must not
+             // be compared with a historical, now unattainable throughput peak.
+             let drift = (sample.rate - old.sample.rate).abs() / old.sample.rate.max(1.0);
+-            if drift > 0.20_f64.max(2.0 * sample.noise.max(old.sample.noise)) {
++            if drift > RATE_DRIFT.max(2.0 * sample.noise.max(old.sample.noise)) {
+                 self.peak_rate = sample.rate;
++                // Failures learned on the previous path must not delay useful
++                // probes after its throughput reference has been replaced.
++                self.backoff = 2;
+                 self.fast = sample.rate > old.sample.rate;
+                 self.next = if sample.latency > old.sample.latency.mul_f64(1.2)
+                     && sample.rate <= old.sample.rate
+@@ -562,3 +595,200 @@
+         }
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const BLOCK: usize = 64 * 1024;
++
++    fn measurement(mib: f64) -> Measurement {
++        Measurement {
++            rate: mib * 1024.0 * 1024.0,
++            latency: Duration::from_millis(100),
++            noise: 0.0,
++        }
++    }
++
++    fn stable() -> Controller {
++        let controller = Controller::new(
++            Window::Adaptive {
++                initial: 32,
++                min: 4,
++                max: 128,
++            },
++            BLOCK,
++            BLOCK * 128,
++        );
++        let mut state = controller.lock();
++        state.reference = Some(Reference {
++            limit: 32,
++            sample: measurement(20.0),
++        });
++        state.peak_rate = measurement(20.0).rate;
++        state.fast = false;
++        state.demand = true;
++        drop(state);
++        controller
++    }
++
++    fn probe(controller: &Controller, direction: Direction) {
++        let mut state = controller.lock();
++        state.next = direction;
++        let reference = state.reference.unwrap();
++        state.begin_probe(reference, Instant::now(), &controller.0);
++    }
++
++    // Feed the last acknowledgement of a controlled epoch through the real
++    // validity/rate path. Earlier replies are represented by its accumulated
++    // counters; neither a wall-clock benchmark nor an SSH timing model.
++    fn epoch(controller: &Controller, mib: f64, full_fraction: f64) {
++        let mut state = controller.lock();
++        let samples = ((measurement(mib).rate * 0.25 / BLOCK as f64).ceil() as usize)
++            .max(state.limit)
++            .max(8);
++        let elapsed =
++            Duration::from_secs_f64(samples as f64 * BLOCK as f64 / measurement(mib).rate);
++        let now = Instant::now();
++        state.warmed = true;
++        state.epoch = Epoch::new(now - elapsed);
++        state.epoch.demand = elapsed;
++        state.epoch.full = elapsed.mul_f64(full_fraction);
++        state.epoch.samples = samples - 1;
++        state.epoch.bytes = ((samples - 1) * BLOCK) as u64;
++        state.epoch.latency = measurement(mib).latency * (samples - 1) as u32;
++        state.ack(
++            BLOCK,
++            now - measurement(mib).latency,
++            now,
++            now,
++            &controller.0,
++        );
++    }
++
++    #[tokio::test(start_paused = true)]
++    async fn an_invalid_probe_epoch_preserves_the_stable_setting_and_learning() {
++        let controller = stable();
++        probe(&controller, Direction::Up);
++        assert_eq!(controller.limit(), 40);
++        // Reproduce the observed 49% full-window epoch without declaring a
++        // changed path or turning a settled controller into fast startup.
++        epoch(&controller, 20.0, 0.49);
++        assert_eq!(controller.limit(), 32);
++        controller.activity(false);
++        controller.activity(true);
++        let state = controller.lock();
++        assert_eq!(state.reference.unwrap().limit, 32);
++        assert_eq!(state.peak_rate, measurement(20.0).rate);
++        assert!(!state.fast);
++        assert!(state.trial.is_none());
++        assert!(state.hold > 0);
++    }
++
++    #[tokio::test(start_paused = true)]
++    async fn an_unmeasurable_startup_probe_does_not_add_a_failure_cooldown() {
++        let controller = stable();
++        controller.lock().fast = true;
++        probe(&controller, Direction::Up);
++        assert_eq!(controller.limit(), 64);
++        epoch(&controller, 20.0, 0.49);
++        assert_eq!(controller.limit(), 32);
++        let mut state = controller.lock();
++        assert_eq!(state.reference.unwrap().limit, 32);
++        assert!(state.fast);
++        assert_eq!(state.hold, 0);
++        state.apply(measurement(20.0), Instant::now(), &controller.0);
++        assert_eq!(state.limit, 64);
++    }
++
++    #[tokio::test(start_paused = true)]
++    async fn a_clearly_harmful_shrink_rolls_back_after_one_valid_epoch() {
++        let controller = stable();
++        probe(&controller, Direction::Down);
++        assert_eq!(controller.limit(), 24);
++        epoch(&controller, 14.0, 1.0);
++        assert_eq!(controller.limit(), 32);
++        assert!(controller.lock().trial.is_none());
++        assert!(controller.lock().hold > 0);
++    }
++
++    #[tokio::test(start_paused = true)]
++    async fn modest_losses_and_successful_shrinks_still_require_a_pair() {
++        for (rate, accepted) in [(18.0, false), (19.5, true)] {
++            let controller = stable();
++            probe(&controller, Direction::Down);
++            epoch(&controller, rate, 1.0);
++            assert_eq!(controller.limit(), 24);
++            assert!(controller.lock().trial.is_some());
++            epoch(&controller, rate, 1.0);
++            assert_eq!(
++                controller.lock().reference.unwrap().limit,
++                if accepted { 24 } else { 32 }
++            );
++        }
++    }
++
++    #[tokio::test(start_paused = true)]
++    async fn failed_probes_in_both_directions_back_off_before_trying_again() {
++        let controller = stable();
++        probe(&controller, Direction::Up);
++        let mut state = controller.lock();
++        state.apply(measurement(20.0), Instant::now(), &controller.0);
++        assert_eq!(state.limit, 32);
++        let first_hold = state.hold;
++        assert!(first_hold > 0);
++        for _ in 0..first_hold {
++            state.apply(measurement(20.0), Instant::now(), &controller.0);
++            assert_eq!(state.limit, 32);
++            assert!(state.trial.is_none());
++        }
++        state.apply(measurement(20.0), Instant::now(), &controller.0);
++        assert_eq!(state.limit, 24);
++        state.apply(measurement(14.0), Instant::now(), &controller.0);
++        assert_eq!(state.limit, 32);
++        assert!(state.hold > first_hold);
++        let second_hold = state.hold;
++        for _ in 0..second_hold {
++            state.apply(measurement(20.0), Instant::now(), &controller.0);
++            assert_eq!(state.limit, 32);
++        }
++        state.apply(measurement(20.0), Instant::now(), &controller.0);
++        assert_eq!(
++            state.limit, 40,
++            "failed growth must retain the smaller step"
++        );
++    }
++
++    #[tokio::test(start_paused = true)]
++    async fn a_valid_capacity_drop_can_override_probe_cooldown() {
++        let controller = stable();
++        let mut state = controller.lock();
++        state.hold = 8;
++        state.backoff = 8;
++        let mut slow = measurement(4.0);
++        slow.latency = Duration::from_millis(500);
++        state.apply(slow, Instant::now(), &controller.0);
++        assert_eq!(state.limit, 24);
++        assert_eq!(state.peak_rate, slow.rate);
++        assert_eq!(state.backoff, 2);
++        state.apply(slow, Instant::now(), &controller.0);
++        assert_eq!(state.reference.unwrap().limit, 24);
++        assert!(state.limit < 24);
++    }
++
++    #[tokio::test(start_paused = true)]
++    async fn a_long_idle_still_discards_an_unverified_probe_and_stale_reference() {
++        let controller = stable();
++        probe(&controller, Direction::Up);
++        controller.activity(false);
++        tokio::time::advance(Duration::from_secs(1)).await;
++        controller.activity(true);
++        assert_eq!(controller.limit(), 32);
++        let state = controller.lock();
++        assert!(state.reference.is_none());
++        assert!(state.trial.is_none());
++        assert!(state.fast);
++        assert_eq!(state.peak_rate, 0.0);
++        assert_eq!(state.hold, 0);
++    }
++}

@@ -1,0 +1,69 @@
+   Compiling xsftp-sftp-refinement-red v0.1.0 (/var/home/vincent-yang/workspace/projects/xsftp/target/feedback-refinement/red-source)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running unittests src/lib.rs (target/debug/deps/xsftp_sftp-91bd66b4c9cdae33)
+
+running 8 tests
+test control::tests::a_long_idle_still_discards_an_unverified_probe_and_stale_reference ... ok
+test control::tests::an_unmeasurable_startup_probe_does_not_add_a_failure_cooldown ... FAILED
+test control::tests::a_clearly_harmful_shrink_rolls_back_after_one_valid_epoch ... FAILED
+test control::tests::a_valid_capacity_drop_can_override_probe_cooldown ... FAILED
+test control::tests::an_invalid_probe_epoch_preserves_the_stable_setting_and_learning ... FAILED
+test control::tests::modest_losses_and_successful_shrinks_still_require_a_pair ... ok
+test control::tests::failed_probes_in_both_directions_back_off_before_trying_again ... FAILED
+test control::tests::recovery_crossing_an_epoch_does_not_get_absorbed_into_the_reference ... FAILED
+
+failures:
+
+---- control::tests::an_unmeasurable_startup_probe_does_not_add_a_failure_cooldown stdout ----
+
+thread 'control::tests::an_unmeasurable_startup_probe_does_not_add_a_failure_cooldown' (220599) panicked at src/control.rs:662:9:
+assertion `left == right` failed
+  left: 64
+ right: 32
+
+---- control::tests::a_clearly_harmful_shrink_rolls_back_after_one_valid_epoch stdout ----
+
+thread 'control::tests::a_clearly_harmful_shrink_rolls_back_after_one_valid_epoch' (220595) panicked at src/control.rs:677:9:
+assertion `left == right` failed
+  left: 24
+ right: 32
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- control::tests::a_valid_capacity_drop_can_override_probe_cooldown stdout ----
+
+thread 'control::tests::a_valid_capacity_drop_can_override_probe_cooldown' (220597) panicked at src/control.rs:749:9:
+assertion `left == right` failed
+  left: 8
+ right: 2
+
+---- control::tests::an_invalid_probe_epoch_preserves_the_stable_setting_and_learning stdout ----
+
+thread 'control::tests::an_invalid_probe_epoch_preserves_the_stable_setting_and_learning' (220598) panicked at src/control.rs:644:9:
+assertion `left == right` failed
+  left: 40
+ right: 32
+
+---- control::tests::failed_probes_in_both_directions_back_off_before_trying_again stdout ----
+
+thread 'control::tests::failed_probes_in_both_directions_back_off_before_trying_again' (220600) panicked at src/control.rs:706:9:
+assertion failed: first_hold > 0
+
+---- control::tests::recovery_crossing_an_epoch_does_not_get_absorbed_into_the_reference stdout ----
+
+thread 'control::tests::recovery_crossing_an_epoch_does_not_get_absorbed_into_the_reference' (220602) panicked at src/control.rs:784:9:
+assertion `left == right` failed: recovery must try growth before a shrink
+  left: 6
+ right: 18
+
+
+failures:
+    control::tests::a_clearly_harmful_shrink_rolls_back_after_one_valid_epoch
+    control::tests::a_valid_capacity_drop_can_override_probe_cooldown
+    control::tests::an_invalid_probe_epoch_preserves_the_stable_setting_and_learning
+    control::tests::an_unmeasurable_startup_probe_does_not_add_a_failure_cooldown
+    control::tests::failed_probes_in_both_directions_back_off_before_trying_again
+    control::tests::recovery_crossing_an_epoch_does_not_get_absorbed_into_the_reference
+
+test result: FAILED. 2 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`

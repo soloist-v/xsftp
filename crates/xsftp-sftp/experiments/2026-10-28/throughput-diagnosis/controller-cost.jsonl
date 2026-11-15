@@ -1,0 +1,12 @@
+{"adaptive_pinned":false,"ns_per_request":82.167742,"requests":1000000,"round":0,"scope":"send, completion, waiting transitions; one producer, no lock contention or I/O"}
+{"adaptive_pinned":true,"ns_per_request":224.43991,"requests":1000000,"round":0,"scope":"send, completion, waiting transitions; one producer, no lock contention or I/O"}
+{"adaptive_pinned":true,"ns_per_request":225.645675,"requests":1000000,"round":1,"scope":"send, completion, waiting transitions; one producer, no lock contention or I/O"}
+{"adaptive_pinned":false,"ns_per_request":82.292289,"requests":1000000,"round":1,"scope":"send, completion, waiting transitions; one producer, no lock contention or I/O"}
+{"adaptive_pinned":false,"ns_per_request":82.80756,"requests":1000000,"round":2,"scope":"send, completion, waiting transitions; one producer, no lock contention or I/O"}
+{"adaptive_pinned":true,"ns_per_request":227.217747,"requests":1000000,"round":2,"scope":"send, completion, waiting transitions; one producer, no lock contention or I/O"}
+{"adaptive_pinned":true,"ns_per_request":226.053317,"requests":1000000,"round":3,"scope":"send, completion, waiting transitions; one producer, no lock contention or I/O"}
+{"adaptive_pinned":false,"ns_per_request":79.858766,"requests":1000000,"round":3,"scope":"send, completion, waiting transitions; one producer, no lock contention or I/O"}
+{"adaptive_pinned":false,"ns_per_request":84.051369,"requests":1000000,"round":4,"scope":"send, completion, waiting transitions; one producer, no lock contention or I/O"}
+{"adaptive_pinned":true,"ns_per_request":226.117709,"requests":1000000,"round":4,"scope":"send, completion, waiting transitions; one producer, no lock contention or I/O"}
+{"adaptive_pinned":true,"ns_per_request":227.549238,"requests":1000000,"round":5,"scope":"send, completion, waiting transitions; one producer, no lock contention or I/O"}
+{"adaptive_pinned":false,"ns_per_request":80.605819,"requests":1000000,"round":5,"scope":"send, completion, waiting transitions; one producer, no lock contention or I/O"}

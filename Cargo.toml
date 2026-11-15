@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["crates/xsftp-core", "crates/xsftp-app", "crates/dioxus-terminal", "crates/xsftp-sftp"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+version = "0.1.0"
+
+[patch.crates-io]
+# Use the same font discovery fixes as the local zgui checkout.
+fontique = { path = "../zgui/vendor/fontique" }

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "current-auto16",
+    "engine": "current",
+    "requests": 16,
+    "mode": "adaptive"
+  },
+  {
+    "name": "no-down-auto16",
+    "engine": "no-down",
+    "requests": 16,
+    "mode": "adaptive"
+  },
+  {
+    "name": "no-down-auto32",
+    "engine": "no-down",
+    "requests": 32,
+    "mode": "adaptive"
+  },
+  {
+    "name": "current-auto32",
+    "engine": "current",
+    "requests": 32,
+    "mode": "adaptive"
+  }
+]

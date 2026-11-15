@@ -1,0 +1,8 @@
+[
+  {
+    "name": "trace-auto16",
+    "engine": "trace",
+    "requests": 16,
+    "mode": "adaptive"
+  }
+]

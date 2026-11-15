@@ -1,0 +1,35 @@
+{
+  "kind": "private_loopback_openssh",
+  "binary_sha256": "532a423ef3411b18ca7546b30cf422f021e117b7dd5c167fff45cd1b3067c75d",
+  "scenarios": [
+    {
+      "label": "openssh_loopback",
+      "modeled_rtt_seconds": 0,
+      "modeled_bytes_per_second_per_direction": 0,
+      "payload_mib": 64,
+      "rounds": 3,
+      "records": 66,
+      "elapsed_seconds": 29.21387108699855,
+      "proxy": {
+        "bytes": 0,
+        "peak_queued_chunks": 0
+      },
+      "limitation": "warm cached filesystem on loopback; not durable disk throughput"
+    },
+    {
+      "label": "openssh_proxy_rtt100ms_32MiBps",
+      "modeled_rtt_seconds": 0.1,
+      "modeled_bytes_per_second_per_direction": 33554432,
+      "payload_mib": 32,
+      "rounds": 3,
+      "records": 66,
+      "elapsed_seconds": 417.84112703700157,
+      "proxy": {
+        "bytes": 2257648052,
+        "peak_queued_chunks": 64
+      },
+      "limitation": "userspace shaping includes SSH, but not end-to-end TCP congestion/loss"
+    }
+  ],
+  "temporary_keys_and_daemon_cleaned": true
+}

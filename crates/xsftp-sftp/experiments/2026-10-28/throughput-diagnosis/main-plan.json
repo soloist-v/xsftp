@@ -1,0 +1,56 @@
+[
+  {
+    "name": "legacy-auto16",
+    "engine": "legacy",
+    "mode": "adaptive",
+    "requests": 16
+  },
+  {
+    "name": "current-auto16",
+    "engine": "current",
+    "mode": "adaptive",
+    "requests": 16
+  },
+  {
+    "name": "current-fixed16",
+    "engine": "current",
+    "mode": "fixed",
+    "requests": 16
+  },
+  {
+    "name": "current-pinned16",
+    "engine": "current",
+    "mode": "pinned",
+    "requests": 16
+  },
+  {
+    "name": "current-fixed32",
+    "engine": "current",
+    "mode": "fixed",
+    "requests": 32
+  },
+  {
+    "name": "current-pinned32",
+    "engine": "current",
+    "mode": "pinned",
+    "requests": 32
+  },
+  {
+    "name": "current-fixed34",
+    "engine": "current",
+    "mode": "fixed",
+    "requests": 34
+  },
+  {
+    "name": "legacy-fixed32",
+    "engine": "legacy",
+    "mode": "fixed",
+    "requests": 32
+  },
+  {
+    "name": "current-fixed20",
+    "engine": "current",
+    "mode": "fixed",
+    "requests": 20
+  }
+]

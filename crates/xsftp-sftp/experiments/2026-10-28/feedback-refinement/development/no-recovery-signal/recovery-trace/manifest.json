@@ -1,0 +1,292 @@
+{
+  "plan": [
+    {
+      "name": "trace-capacity-recovery",
+      "engine": "trace",
+      "mode": "adaptive",
+      "requests": 16,
+      "mib": 64,
+      "direction": "download",
+      "link_phases": [
+        {
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    }
+  ],
+  "repeats": 3,
+  "ordering_seed": 2810,
+  "rtt_ms": 100,
+  "rate_mib_per_direction": 32,
+  "binaries": {
+    "trace": {
+      "path": "/var/home/vincent-yang/workspace/projects/xsftp/target/feedback-refinement/recovery-trace",
+      "sha256": "5b97d3662aa66ad332f71198716a2531e9d11bb95aebab4453383a1a329dcb41"
+    }
+  },
+  "executed": [
+    {
+      "label": "r0-0-trace-capacity-recovery",
+      "records": 1,
+      "elapsed_seconds": 15.446651842999927,
+      "host_before": {
+        "load_average": [
+          1.12353515625,
+          1.28759765625,
+          1.86083984375
+        ],
+        "cpu_ticks": [
+          1492966,
+          257,
+          149794,
+          19440995,
+          14436,
+          60004,
+          13990,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.07763671875,
+          1.2724609375,
+          1.8466796875
+        ],
+        "cpu_ticks": [
+          1493537,
+          257,
+          149968,
+          19465048,
+          14436,
+          60092,
+          14021,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r1-0-trace-capacity-recovery",
+      "records": 1,
+      "elapsed_seconds": 15.429548509999222,
+      "host_before": {
+        "load_average": [
+          1.07763671875,
+          1.2724609375,
+          1.8466796875
+        ],
+        "cpu_ticks": [
+          1493537,
+          257,
+          149968,
+          19465050,
+          14436,
+          60092,
+          14021,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          0.83837890625,
+          1.20947265625,
+          1.81591796875
+        ],
+        "cpu_ticks": [
+          1494121,
+          257,
+          150148,
+          19489029,
+          14439,
+          60178,
+          14050,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r2-0-trace-capacity-recovery",
+      "records": 1,
+      "elapsed_seconds": 15.452048879000358,
+      "host_before": {
+        "load_average": [
+          0.83837890625,
+          1.20947265625,
+          1.81591796875
+        ],
+        "cpu_ticks": [
+          1494121,
+          257,
+          150148,
+          19489030,
+          14439,
+          60178,
+          14050,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          0.79443359375,
+          1.18212890625,
+          1.79736328125
+        ],
+        "cpu_ticks": [
+          1494680,
+          257,
+          150328,
+          19513086,
+          14445,
+          60268,
+          14081,
+          0
+        ]
+      }
+    }
+  ],
+  "seeds": {
+    "64": {
+      "bytes": 67108864,
+      "sha256": "d9b3d09dc3e1f918746030caf9e26cfb1a7a7a2c09fd884cd145a821bcdfdd10"
+    }
+  },
+  "temporary_keys_seed_and_daemon_cleaned": true,
+  "proxy": {
+    "bytes": 201947480,
+    "peak_queued_chunks": 64
+  },
+  "links": [
+    {
+      "label": "r0-0-trace-capacity-recovery",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 13176.294594683,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-0-trace-capacity-recovery",
+      "wire_bytes": 67308024,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 13177.464304559,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16829368,
+          "monotonic_seconds": 13180.565216428,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 42004056,
+          "monotonic_seconds": 13186.68980778,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-0-trace-capacity-recovery",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 13191.737550681,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-0-trace-capacity-recovery",
+      "wire_bytes": 67308044,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 13192.901118081,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16829084,
+          "monotonic_seconds": 13196.00627722,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 42003772,
+          "monotonic_seconds": 13202.128512814,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-0-trace-capacity-recovery",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 13207.174639953,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-0-trace-capacity-recovery",
+      "wire_bytes": 67307772,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 13208.339185839,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16829316,
+          "monotonic_seconds": 13211.440619739,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 42004012,
+          "monotonic_seconds": 13217.567563784,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    }
+  ]
+}

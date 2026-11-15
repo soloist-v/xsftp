@@ -1,0 +1,2 @@
+-- No schema changes to undo. Older versions recreate their built-in theme
+-- and revision flags on startup.

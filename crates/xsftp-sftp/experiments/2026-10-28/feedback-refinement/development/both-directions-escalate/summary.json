@@ -1,0 +1,911 @@
+{
+  "verified_real_transfers": 72,
+  "verified_model_transfers": 96,
+  "groups": [
+    {
+      "suite": "steady",
+      "case": "256MiB",
+      "direction": "download",
+      "engine": "baseline",
+      "repeats": 3,
+      "median_mib_per_second": 9.446914354840315,
+      "min_mib_per_second": 9.272201584896221,
+      "max_mib_per_second": 9.576571916122486,
+      "median_seconds": 27.098795478,
+      "median_window_changes": 29
+    },
+    {
+      "suite": "steady",
+      "case": "256MiB",
+      "direction": "download",
+      "engine": "fixed32",
+      "repeats": 3,
+      "median_mib_per_second": 9.692668181882915,
+      "min_mib_per_second": 9.679857644259513,
+      "max_mib_per_second": 9.705662082416127,
+      "median_seconds": 26.411716072,
+      "median_window_changes": 0
+    },
+    {
+      "suite": "steady",
+      "case": "256MiB",
+      "direction": "download",
+      "engine": "refined",
+      "repeats": 3,
+      "median_mib_per_second": 9.646600055896968,
+      "min_mib_per_second": 9.628459213128288,
+      "max_mib_per_second": 9.651123190731182,
+      "median_seconds": 26.537847378,
+      "median_window_changes": 17
+    },
+    {
+      "suite": "steady",
+      "case": "256MiB",
+      "direction": "upload",
+      "engine": "baseline",
+      "repeats": 3,
+      "median_mib_per_second": 17.361914256243676,
+      "min_mib_per_second": 17.348663499170907,
+      "max_mib_per_second": 17.371258867444002,
+      "median_seconds": 14.744917883,
+      "median_window_changes": 15
+    },
+    {
+      "suite": "steady",
+      "case": "256MiB",
+      "direction": "upload",
+      "engine": "fixed32",
+      "repeats": 3,
+      "median_mib_per_second": 18.20756998212648,
+      "min_mib_per_second": 18.17488352015866,
+      "max_mib_per_second": 18.208019637169375,
+      "median_seconds": 14.060086011,
+      "median_window_changes": 0
+    },
+    {
+      "suite": "steady",
+      "case": "256MiB",
+      "direction": "upload",
+      "engine": "refined",
+      "repeats": 3,
+      "median_mib_per_second": 17.617682853415054,
+      "min_mib_per_second": 17.020917876505305,
+      "max_mib_per_second": 17.618059280561653,
+      "median_seconds": 14.530855285,
+      "median_window_changes": 10
+    },
+    {
+      "suite": "steady",
+      "case": "64MiB",
+      "direction": "download",
+      "engine": "baseline",
+      "repeats": 3,
+      "median_mib_per_second": 8.95453407574935,
+      "min_mib_per_second": 8.721780328830688,
+      "max_mib_per_second": 8.977225732707431,
+      "median_seconds": 7.147217204,
+      "median_window_changes": 9
+    },
+    {
+      "suite": "steady",
+      "case": "64MiB",
+      "direction": "download",
+      "engine": "fixed32",
+      "repeats": 3,
+      "median_mib_per_second": 9.225251480124717,
+      "min_mib_per_second": 9.181729786344944,
+      "max_mib_per_second": 9.242781248372896,
+      "median_seconds": 6.937480256,
+      "median_window_changes": 0
+    },
+    {
+      "suite": "steady",
+      "case": "64MiB",
+      "direction": "download",
+      "engine": "refined",
+      "repeats": 3,
+      "median_mib_per_second": 9.072421857344118,
+      "min_mib_per_second": 9.05323984332066,
+      "max_mib_per_second": 9.089360303937472,
+      "median_seconds": 7.054345687,
+      "median_window_changes": 7
+    },
+    {
+      "suite": "steady",
+      "case": "64MiB",
+      "direction": "upload",
+      "engine": "baseline",
+      "repeats": 3,
+      "median_mib_per_second": 15.16170009175072,
+      "min_mib_per_second": 15.146236243550444,
+      "max_mib_per_second": 15.191047060711172,
+      "median_seconds": 4.221162509,
+      "median_window_changes": 5
+    },
+    {
+      "suite": "steady",
+      "case": "64MiB",
+      "direction": "upload",
+      "engine": "fixed32",
+      "repeats": 3,
+      "median_mib_per_second": 16.811776636715038,
+      "min_mib_per_second": 16.80475541178702,
+      "max_mib_per_second": 16.82257580652129,
+      "median_seconds": 3.806855241,
+      "median_window_changes": 0
+    },
+    {
+      "suite": "steady",
+      "case": "64MiB",
+      "direction": "upload",
+      "engine": "refined",
+      "repeats": 3,
+      "median_mib_per_second": 15.472156720887035,
+      "min_mib_per_second": 15.43227333111654,
+      "max_mib_per_second": 15.483084216044306,
+      "median_seconds": 4.136462754,
+      "median_window_changes": 5
+    },
+    {
+      "suite": "transitions",
+      "case": "capacity-recovery",
+      "direction": "download",
+      "engine": "baseline",
+      "repeats": 3,
+      "median_mib_per_second": 5.7095511638024625,
+      "min_mib_per_second": 5.704650536100425,
+      "max_mib_per_second": 5.76420574060483,
+      "median_seconds": 11.209287414,
+      "median_window_changes": 16
+    },
+    {
+      "suite": "transitions",
+      "case": "capacity-recovery",
+      "direction": "download",
+      "engine": "refined",
+      "repeats": 3,
+      "median_mib_per_second": 5.8949158662013685,
+      "min_mib_per_second": 5.0201965357949785,
+      "max_mib_per_second": 5.897018427088688,
+      "median_seconds": 10.856813134,
+      "median_window_changes": 11
+    },
+    {
+      "suite": "transitions",
+      "case": "capacity-recovery",
+      "direction": "upload",
+      "engine": "baseline",
+      "repeats": 3,
+      "median_mib_per_second": 6.963902109078742,
+      "min_mib_per_second": 6.9601631535063895,
+      "max_mib_per_second": 6.966899938459273,
+      "median_seconds": 9.190249805,
+      "median_window_changes": 9
+    },
+    {
+      "suite": "transitions",
+      "case": "capacity-recovery",
+      "direction": "upload",
+      "engine": "refined",
+      "repeats": 3,
+      "median_mib_per_second": 6.963195943520572,
+      "min_mib_per_second": 6.958798206338056,
+      "max_mib_per_second": 6.965740011689784,
+      "median_seconds": 9.191181825,
+      "median_window_changes": 9
+    },
+    {
+      "suite": "transitions",
+      "case": "latency-step",
+      "direction": "download",
+      "engine": "baseline",
+      "repeats": 3,
+      "median_mib_per_second": 7.1271599064533575,
+      "min_mib_per_second": 7.120495782142059,
+      "max_mib_per_second": 7.130505957381525,
+      "median_seconds": 8.979733981,
+      "median_window_changes": 8
+    },
+    {
+      "suite": "transitions",
+      "case": "latency-step",
+      "direction": "download",
+      "engine": "refined",
+      "repeats": 3,
+      "median_mib_per_second": 7.12011880980912,
+      "min_mib_per_second": 7.045903278091782,
+      "max_mib_per_second": 7.135983659064827,
+      "median_seconds": 8.988614054,
+      "median_window_changes": 8
+    },
+    {
+      "suite": "transitions",
+      "case": "latency-step",
+      "direction": "upload",
+      "engine": "baseline",
+      "repeats": 3,
+      "median_mib_per_second": 8.189602767781082,
+      "min_mib_per_second": 8.181083811013394,
+      "max_mib_per_second": 8.195572923613694,
+      "median_seconds": 7.814786848,
+      "median_window_changes": 8
+    },
+    {
+      "suite": "transitions",
+      "case": "latency-step",
+      "direction": "upload",
+      "engine": "refined",
+      "repeats": 3,
+      "median_mib_per_second": 8.478998058569246,
+      "min_mib_per_second": 8.476789788634385,
+      "max_mib_per_second": 8.48690005357768,
+      "median_seconds": 7.548061641,
+      "median_window_changes": 8
+    },
+    {
+      "suite": "transitions",
+      "case": "long-pause",
+      "direction": "download",
+      "engine": "baseline",
+      "repeats": 3,
+      "median_mib_per_second": 8.131052195132552,
+      "min_mib_per_second": 7.921575815213174,
+      "max_mib_per_second": 8.13487798842301,
+      "median_seconds": 7.8710600379999995,
+      "median_window_changes": 9
+    },
+    {
+      "suite": "transitions",
+      "case": "long-pause",
+      "direction": "download",
+      "engine": "refined",
+      "repeats": 3,
+      "median_mib_per_second": 8.102182629875461,
+      "min_mib_per_second": 7.944370118255471,
+      "max_mib_per_second": 8.11557360576125,
+      "median_seconds": 7.899106071,
+      "median_window_changes": 6
+    },
+    {
+      "suite": "transitions",
+      "case": "short-pause",
+      "direction": "download",
+      "engine": "baseline",
+      "repeats": 3,
+      "median_mib_per_second": 8.901143681860205,
+      "min_mib_per_second": 8.700950662742507,
+      "max_mib_per_second": 8.935150607580768,
+      "median_seconds": 7.190087284,
+      "median_window_changes": 9
+    },
+    {
+      "suite": "transitions",
+      "case": "short-pause",
+      "direction": "download",
+      "engine": "refined",
+      "repeats": 3,
+      "median_mib_per_second": 9.035103361741983,
+      "min_mib_per_second": 9.019465590082396,
+      "max_mib_per_second": 9.040004960375022,
+      "median_seconds": 7.083482882,
+      "median_window_changes": 7
+    }
+  ],
+  "comparisons": [
+    {
+      "suite": "steady",
+      "case": "256MiB",
+      "direction": "download",
+      "ratio_of_median_rates_percent": 2.113766395630967,
+      "paired_median_saved_seconds": 0.5733854359999988
+    },
+    {
+      "suite": "steady",
+      "case": "256MiB",
+      "direction": "upload",
+      "ratio_of_median_rates_percent": 1.4731589696648673,
+      "paired_median_saved_seconds": 0.21406259799999994
+    },
+    {
+      "suite": "steady",
+      "case": "64MiB",
+      "direction": "download",
+      "ratio_of_median_rates_percent": 1.3165149699304823,
+      "paired_median_saved_seconds": 0.07792476200000031
+    },
+    {
+      "suite": "steady",
+      "case": "64MiB",
+      "direction": "upload",
+      "ratio_of_median_rates_percent": 2.047637318094897,
+      "paired_median_saved_seconds": 0.08469975499999993
+    },
+    {
+      "suite": "transitions",
+      "case": "capacity-recovery",
+      "direction": "download",
+      "ratio_of_median_rates_percent": 3.2465722274998665,
+      "paired_median_saved_seconds": 0.250061929000001
+    },
+    {
+      "suite": "transitions",
+      "case": "capacity-recovery",
+      "direction": "upload",
+      "ratio_of_median_rates_percent": -0.010140371692612948,
+      "paired_median_saved_seconds": 0.0024248370000012898
+    },
+    {
+      "suite": "transitions",
+      "case": "latency-step",
+      "direction": "download",
+      "ratio_of_median_rates_percent": -0.09879246062463043,
+      "paired_median_saved_seconds": -0.0004758739999992656
+    },
+    {
+      "suite": "transitions",
+      "case": "latency-step",
+      "direction": "upload",
+      "ratio_of_median_rates_percent": 3.5336914255069907,
+      "paired_median_saved_seconds": 0.26806029900000006
+    },
+    {
+      "suite": "transitions",
+      "case": "long-pause",
+      "direction": "download",
+      "ratio_of_median_rates_percent": -0.35505325220237527,
+      "paired_median_saved_seconds": -0.015012236000000456
+    },
+    {
+      "suite": "transitions",
+      "case": "short-pause",
+      "direction": "download",
+      "ratio_of_median_rates_percent": 1.5049715482604364,
+      "paired_median_saved_seconds": 0.11044515099999952
+    }
+  ],
+  "models": [
+    {
+      "case": "low_latency",
+      "direction": "upload",
+      "baseline_rate": 31.90428713858425,
+      "refined_rate": 31.90428713858425,
+      "change_percent": 0.0
+    },
+    {
+      "case": "low_latency",
+      "direction": "download",
+      "baseline_rate": 31.90428713858425,
+      "refined_rate": 31.90428713858425,
+      "change_percent": 0.0
+    },
+    {
+      "case": "high_latency",
+      "direction": "upload",
+      "baseline_rate": 24.132730015082956,
+      "refined_rate": 24.132730015082956,
+      "change_percent": 0.0
+    },
+    {
+      "case": "high_latency",
+      "direction": "download",
+      "baseline_rate": 24.132730015082956,
+      "refined_rate": 24.132730015082956,
+      "change_percent": 0.0
+    },
+    {
+      "case": "slow_service",
+      "direction": "upload",
+      "baseline_rate": 3.8783177796630715,
+      "refined_rate": 3.910068426197459,
+      "change_percent": 0.8186705767351032
+    },
+    {
+      "case": "slow_service",
+      "direction": "download",
+      "baseline_rate": 3.87855281498091,
+      "refined_rate": 3.909829555867799,
+      "change_percent": 0.8064023458977498
+    },
+    {
+      "case": "capacity_recovery",
+      "direction": "upload",
+      "baseline_rate": 6.4412238325281805,
+      "refined_rate": 6.4412238325281805,
+      "change_percent": 0.0
+    },
+    {
+      "case": "capacity_recovery",
+      "direction": "download",
+      "baseline_rate": 6.442520636198913,
+      "refined_rate": 6.442520636198913,
+      "change_percent": 0.0
+    },
+    {
+      "case": "latency_step",
+      "direction": "upload",
+      "baseline_rate": 10.625933919973436,
+      "refined_rate": 10.625933919973436,
+      "change_percent": 0.0
+    },
+    {
+      "case": "latency_step",
+      "direction": "download",
+      "baseline_rate": 10.625933919973436,
+      "refined_rate": 10.625933919973436,
+      "change_percent": 0.0
+    },
+    {
+      "case": "caller_backpressure",
+      "direction": "upload",
+      "baseline_rate": 6.601340897369778,
+      "refined_rate": 6.601340897369778,
+      "change_percent": 0.0
+    },
+    {
+      "case": "caller_backpressure",
+      "direction": "download",
+      "baseline_rate": 6.499441454250026,
+      "refined_rate": 6.499441454250026,
+      "change_percent": 0.0
+    },
+    {
+      "case": "caller_short_pause",
+      "direction": "upload",
+      "baseline_rate": 23.512123438648054,
+      "refined_rate": 23.512123438648054,
+      "change_percent": 0.0
+    },
+    {
+      "case": "caller_short_pause",
+      "direction": "download",
+      "baseline_rate": 21.57788267026298,
+      "refined_rate": 21.57788267026298,
+      "change_percent": 0.0
+    },
+    {
+      "case": "caller_long_pause",
+      "direction": "upload",
+      "baseline_rate": 17.684443216358112,
+      "refined_rate": 17.684443216358112,
+      "change_percent": 0.0
+    },
+    {
+      "case": "caller_long_pause",
+      "direction": "download",
+      "baseline_rate": 17.650303364589078,
+      "refined_rate": 17.650303364589078,
+      "change_percent": 0.0
+    }
+  ],
+  "host_load_samples": [
+    {
+      "suite": "steady",
+      "label": "r0-0-fixed32-256MiB",
+      "aggregate_cpu_busy_percent": 5.687962114662504,
+      "load_average_before": [
+        1.447265625,
+        1.55029296875,
+        2.69140625
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r0-1-refined-256MiB",
+      "aggregate_cpu_busy_percent": 20.529961853973433,
+      "load_average_before": [
+        1.09521484375,
+        1.4462890625,
+        2.595703125
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r0-2-fixed32-64MiB",
+      "aggregate_cpu_busy_percent": 6.356267672007543,
+      "load_average_before": [
+        2.74609375,
+        1.81689453125,
+        2.66015625
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r0-3-baseline-64MiB",
+      "aggregate_cpu_busy_percent": 3.1780280866003485,
+      "load_average_before": [
+        2.21044921875,
+        1.74365234375,
+        2.6220703125
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r0-4-refined-64MiB",
+      "aggregate_cpu_busy_percent": 3.1931780427479795,
+      "load_average_before": [
+        1.7880859375,
+        1.673828125,
+        2.5849609375
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r0-5-baseline-256MiB",
+      "aggregate_cpu_busy_percent": 4.230309887485073,
+      "load_average_before": [
+        1.341796875,
+        1.58056640625,
+        2.53369140625
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r1-0-fixed32-256MiB",
+      "aggregate_cpu_busy_percent": 11.759464903672335,
+      "load_average_before": [
+        1.1396484375,
+        1.50341796875,
+        2.45654296875
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r1-1-fixed32-64MiB",
+      "aggregate_cpu_busy_percent": 67.34221192819919,
+      "load_average_before": [
+        1.62744140625,
+        1.58740234375,
+        2.43896484375
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r1-2-refined-256MiB",
+      "aggregate_cpu_busy_percent": 66.55610436120224,
+      "load_average_before": [
+        4.7734375,
+        2.28515625,
+        2.6494140625
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r1-3-baseline-64MiB",
+      "aggregate_cpu_busy_percent": 31.10802843766256,
+      "load_average_before": [
+        10.1328125,
+        4.25830078125,
+        3.31103515625
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r1-4-refined-64MiB",
+      "aggregate_cpu_busy_percent": 30.740740740740748,
+      "load_average_before": [
+        8.8486328125,
+        4.27490234375,
+        3.33251953125
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r1-5-baseline-256MiB",
+      "aggregate_cpu_busy_percent": 3.6702722864602744,
+      "load_average_before": [
+        7.69775390625,
+        4.31884765625,
+        3.3671875
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r2-0-baseline-64MiB",
+      "aggregate_cpu_busy_percent": 2.999671568806339,
+      "load_average_before": [
+        3.498046875,
+        3.697265625,
+        3.2041015625
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r2-1-baseline-256MiB",
+      "aggregate_cpu_busy_percent": 3.417828956536062,
+      "load_average_before": [
+        2.72265625,
+        3.515625,
+        3.15185546875
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r2-2-refined-64MiB",
+      "aggregate_cpu_busy_percent": 11.380404308691162,
+      "load_average_before": [
+        1.68798828125,
+        3.12255859375,
+        3.0361328125
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r2-3-refined-256MiB",
+      "aggregate_cpu_busy_percent": 8.713677067122482,
+      "load_average_before": [
+        1.3935546875,
+        2.9853515625,
+        2.99169921875
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r2-4-fixed32-256MiB",
+      "aggregate_cpu_busy_percent": 4.912135941105944,
+      "load_average_before": [
+        1.16455078125,
+        2.66455078125,
+        2.880859375
+      ]
+    },
+    {
+      "suite": "steady",
+      "label": "r2-5-fixed32-64MiB",
+      "aggregate_cpu_busy_percent": 4.814029240209072,
+      "load_average_before": [
+        0.94873046875,
+        2.38720703125,
+        2.77490234375
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r0-0-baseline-short-pause",
+      "aggregate_cpu_busy_percent": 2.9127358490566024,
+      "load_average_before": [
+        1.97509765625,
+        2.150390625,
+        3.365234375
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r0-1-refined-latency-step",
+      "aggregate_cpu_busy_percent": 39.92384203788202,
+      "load_average_before": [
+        1.75146484375,
+        2.095703125,
+        3.333984375
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r0-2-refined-long-pause",
+      "aggregate_cpu_busy_percent": 66.05628673984289,
+      "load_average_before": [
+        3.1181640625,
+        2.357421875,
+        3.3984375
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r0-3-baseline-long-pause",
+      "aggregate_cpu_busy_percent": 19.569514605754446,
+      "load_average_before": [
+        4.9677734375,
+        2.82421875,
+        3.53564453125
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r0-4-refined-capacity-recovery",
+      "aggregate_cpu_busy_percent": 5.416285011811217,
+      "load_average_before": [
+        4.59765625,
+        2.81396484375,
+        3.52490234375
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r0-5-baseline-capacity-recovery",
+      "aggregate_cpu_busy_percent": 6.2901002804049195,
+      "load_average_before": [
+        3.38623046875,
+        2.66845703125,
+        3.45654296875
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r0-6-baseline-latency-step",
+      "aggregate_cpu_busy_percent": 12.715531370877864,
+      "load_average_before": [
+        2.4638671875,
+        2.50244140625,
+        3.37939453125
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r0-7-refined-short-pause",
+      "aggregate_cpu_busy_percent": 3.2955959931243006,
+      "load_average_before": [
+        2.900390625,
+        2.61181640625,
+        3.3974609375
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r1-0-baseline-capacity-recovery",
+      "aggregate_cpu_busy_percent": 7.141495041952705,
+      "load_average_before": [
+        2.4541015625,
+        2.525390625,
+        3.3603515625
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r1-1-baseline-long-pause",
+      "aggregate_cpu_busy_percent": 5.699481865284972,
+      "load_average_before": [
+        1.76953125,
+        2.34716796875,
+        3.2734375
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r1-2-refined-long-pause",
+      "aggregate_cpu_busy_percent": 6.841090608647759,
+      "load_average_before": [
+        1.650390625,
+        2.30224609375,
+        3.24853515625
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r1-3-refined-capacity-recovery",
+      "aggregate_cpu_busy_percent": 3.0953762816792407,
+      "load_average_before": [
+        1.396484375,
+        2.22607421875,
+        3.21337890625
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r1-4-refined-latency-step",
+      "aggregate_cpu_busy_percent": 3.338467720332172,
+      "load_average_before": [
+        1.19189453125,
+        2.11083984375,
+        3.14794921875
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r1-5-refined-short-pause",
+      "aggregate_cpu_busy_percent": 3.0725428554481238,
+      "load_average_before": [
+        1.06884765625,
+        2.02197265625,
+        3.095703125
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r1-6-baseline-short-pause",
+      "aggregate_cpu_busy_percent": 10.057255219478344,
+      "load_average_before": [
+        0.90380859375,
+        1.955078125,
+        3.06201171875
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r1-7-baseline-latency-step",
+      "aggregate_cpu_busy_percent": 10.330632944740826,
+      "load_average_before": [
+        0.9248046875,
+        1.923828125,
+        3.03955078125
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r2-0-baseline-latency-step",
+      "aggregate_cpu_busy_percent": 3.55740355740356,
+      "load_average_before": [
+        0.96435546875,
+        1.8642578125,
+        2.99462890625
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r2-1-baseline-capacity-recovery",
+      "aggregate_cpu_busy_percent": 2.781488549618316,
+      "load_average_before": [
+        0.68994140625,
+        1.7421875,
+        2.93017578125
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r2-2-refined-short-pause",
+      "aggregate_cpu_busy_percent": 2.9476436679146567,
+      "load_average_before": [
+        0.45361328125,
+        1.6005859375,
+        2.85107421875
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r2-3-refined-long-pause",
+      "aggregate_cpu_busy_percent": 3.2144429766622684,
+      "load_average_before": [
+        0.38330078125,
+        1.54736328125,
+        2.81982421875
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r2-4-refined-latency-step",
+      "aggregate_cpu_busy_percent": 3.660126349567139,
+      "load_average_before": [
+        0.32421875,
+        1.49609375,
+        2.7890625
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r2-5-baseline-long-pause",
+      "aggregate_cpu_busy_percent": 5.330086580086579,
+      "load_average_before": [
+        0.49853515625,
+        1.462890625,
+        2.75
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r2-6-baseline-short-pause",
+      "aggregate_cpu_busy_percent": 4.600597784680305,
+      "load_average_before": [
+        0.72998046875,
+        1.48095703125,
+        2.7412109375
+      ]
+    },
+    {
+      "suite": "transitions",
+      "label": "r2-7-refined-capacity-recovery",
+      "aggregate_cpu_busy_percent": 3.5669305505577564,
+      "load_average_before": [
+        1.287109375,
+        1.5791015625,
+        2.759765625
+      ]
+    }
+  ],
+  "max_absolute_fixed_model_change_percent": 0.0,
+  "limitations": [
+    "Three interleaved repeats; ranges are observations, not confidence intervals.",
+    "Other host workloads were not isolated; aggregate CPU counters are recorded per run.",
+    "User-space FIFO byte service/propagation does not emulate TCP loss or fairness.",
+    "Link phase markers count combined encrypted bytes of each fresh SSH connection, including setup.",
+    "Receive credit remains at 2 MiB; initial adaptive concurrency remains 16.",
+    "Virtual-time protocol models exclude SSH, encryption and real disk costs; sub-percent changes also occur in unchanged fixed controls."
+  ]
+}

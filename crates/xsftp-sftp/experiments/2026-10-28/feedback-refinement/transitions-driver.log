@@ -1,0 +1,48 @@
+starting r0-0-refined-capacity-recovery
+finished r0-0-refined-capacity-recovery: upload 6.95 MiB/s, download 5.88 MiB/s
+starting r0-1-refined-latency-step
+finished r0-1-refined-latency-step: upload 7.84 MiB/s, download 7.12 MiB/s
+starting r0-2-refined-long-pause
+finished r0-2-refined-long-pause: download 8.56 MiB/s
+starting r0-3-baseline-long-pause
+finished r0-3-baseline-long-pause: download 7.97 MiB/s
+starting r0-4-baseline-short-pause
+finished r0-4-baseline-short-pause: download 8.49 MiB/s
+starting r0-5-baseline-capacity-recovery
+finished r0-5-baseline-capacity-recovery: upload 6.94 MiB/s, download 5.73 MiB/s
+starting r0-6-baseline-latency-step
+finished r0-6-baseline-latency-step: upload 8.33 MiB/s, download 6.80 MiB/s
+starting r0-7-refined-short-pause
+finished r0-7-refined-short-pause: download 9.13 MiB/s
+starting r1-0-baseline-capacity-recovery
+finished r1-0-baseline-capacity-recovery: upload 6.96 MiB/s, download 5.77 MiB/s
+starting r1-1-baseline-long-pause
+finished r1-1-baseline-long-pause: download 8.47 MiB/s
+starting r1-2-refined-long-pause
+finished r1-2-refined-long-pause: download 8.20 MiB/s
+starting r1-3-baseline-short-pause
+finished r1-3-baseline-short-pause: download 8.49 MiB/s
+starting r1-4-refined-latency-step
+finished r1-4-refined-latency-step: upload 9.12 MiB/s, download 7.02 MiB/s
+starting r1-5-refined-short-pause
+finished r1-5-refined-short-pause: download 8.89 MiB/s
+starting r1-6-refined-capacity-recovery
+finished r1-6-refined-capacity-recovery: upload 6.97 MiB/s, download 5.90 MiB/s
+starting r1-7-baseline-latency-step
+finished r1-7-baseline-latency-step: upload 8.19 MiB/s, download 7.12 MiB/s
+starting r2-0-baseline-latency-step
+finished r2-0-baseline-latency-step: upload 8.29 MiB/s, download 7.12 MiB/s
+starting r2-1-baseline-capacity-recovery
+finished r2-1-baseline-capacity-recovery: upload 6.96 MiB/s, download 5.72 MiB/s
+starting r2-2-refined-short-pause
+finished r2-2-refined-short-pause: download 9.06 MiB/s
+starting r2-3-refined-long-pause
+finished r2-3-refined-long-pause: download 8.23 MiB/s
+starting r2-4-refined-latency-step
+finished r2-4-refined-latency-step: upload 9.74 MiB/s, download 7.11 MiB/s
+starting r2-5-baseline-long-pause
+finished r2-5-baseline-long-pause: download 8.11 MiB/s
+starting r2-6-refined-capacity-recovery
+finished r2-6-refined-capacity-recovery: upload 6.96 MiB/s, download 5.86 MiB/s
+starting r2-7-baseline-short-pause
+finished r2-7-baseline-short-pause: download 8.95 MiB/s

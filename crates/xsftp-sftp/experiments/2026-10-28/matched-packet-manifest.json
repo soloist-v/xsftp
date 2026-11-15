@@ -1,0 +1,13 @@
+{
+  "binary_sha256": "7113b2a20ce72d33259bf1159bb82719aa9727eeb54dbdfa78bf9668dc4b5cc7",
+  "framed_write_bytes": 65536,
+  "mib": 4,
+  "rounds": 1,
+  "modes": [
+    "upstream16",
+    "16",
+    "64",
+    "adaptive"
+  ],
+  "host": "10.168.124.97"
+}

@@ -1,0 +1,9 @@
+{
+  "binaries": {
+    "baseline": "976eae8d12c379418aab373acd56f0a85105f4a446d58283836d1657a7f81cc9",
+    "baseline-model": "3e413d4186c62ec19afa06e9b5a86eb062a52ed8797f4421ca2c67ef7ae86b3c",
+    "refined": "e956df85c95e2b437af3739d842c423e0b0ed4c820832b9d0ecdb4c33657fc6f",
+    "refined-model": "724d0ade446f3c41e8f7a60d187cc1ae31fe59278ff0da3bbba81446743c1a31"
+  },
+  "controller_sha256": "47d55f73095cd86726d1c59410682dcbdf519981f682e89f41831ec14be58131"
+}

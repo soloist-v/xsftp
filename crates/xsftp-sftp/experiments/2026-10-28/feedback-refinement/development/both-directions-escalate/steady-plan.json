@@ -1,0 +1,44 @@
+[
+  {
+    "name": "baseline-64MiB",
+    "engine": "baseline",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 64
+  },
+  {
+    "name": "refined-64MiB",
+    "engine": "refined",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 64
+  },
+  {
+    "name": "fixed32-64MiB",
+    "engine": "refined",
+    "mode": "fixed",
+    "requests": 32,
+    "mib": 64
+  },
+  {
+    "name": "baseline-256MiB",
+    "engine": "baseline",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 256
+  },
+  {
+    "name": "refined-256MiB",
+    "engine": "refined",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 256
+  },
+  {
+    "name": "fixed32-256MiB",
+    "engine": "refined",
+    "mode": "fixed",
+    "requests": 32,
+    "mib": 256
+  }
+]

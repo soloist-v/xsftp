@@ -1,0 +1,1 @@
+ALTER TABLE sessions ADD COLUMN home_dir TEXT NOT NULL DEFAULT '~';

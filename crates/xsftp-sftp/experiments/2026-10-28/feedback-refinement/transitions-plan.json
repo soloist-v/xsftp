@@ -1,0 +1,120 @@
+[
+  {
+    "name": "baseline-capacity-recovery",
+    "engine": "baseline",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 64,
+    "link_phases": [
+      {
+        "after_mib": 16,
+        "rtt_ms": 100,
+        "rate_mib": 4
+      },
+      {
+        "after_mib": 40,
+        "rtt_ms": 100,
+        "rate_mib": 32
+      }
+    ]
+  },
+  {
+    "name": "baseline-latency-step",
+    "engine": "baseline",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 64,
+    "rtt_ms": 20,
+    "link_phases": [
+      {
+        "after_mib": 16,
+        "rtt_ms": 300,
+        "rate_mib": 32
+      },
+      {
+        "after_mib": 40,
+        "rtt_ms": 40,
+        "rate_mib": 32
+      }
+    ]
+  },
+  {
+    "name": "refined-capacity-recovery",
+    "engine": "refined",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 64,
+    "link_phases": [
+      {
+        "after_mib": 16,
+        "rtt_ms": 100,
+        "rate_mib": 4
+      },
+      {
+        "after_mib": 40,
+        "rtt_ms": 100,
+        "rate_mib": 32
+      }
+    ]
+  },
+  {
+    "name": "baseline-long-pause",
+    "engine": "baseline",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 64,
+    "direction": "download",
+    "pause_at_mib": 16,
+    "pause_ms": 800
+  },
+  {
+    "name": "baseline-short-pause",
+    "engine": "baseline",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 64,
+    "direction": "download",
+    "pause_at_mib": 16,
+    "pause_ms": 100
+  },
+  {
+    "name": "refined-latency-step",
+    "engine": "refined",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 64,
+    "rtt_ms": 20,
+    "link_phases": [
+      {
+        "after_mib": 16,
+        "rtt_ms": 300,
+        "rate_mib": 32
+      },
+      {
+        "after_mib": 40,
+        "rtt_ms": 40,
+        "rate_mib": 32
+      }
+    ]
+  },
+  {
+    "name": "refined-short-pause",
+    "engine": "refined",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 64,
+    "direction": "download",
+    "pause_at_mib": 16,
+    "pause_ms": 100
+  },
+  {
+    "name": "refined-long-pause",
+    "engine": "refined",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 64,
+    "direction": "download",
+    "pause_at_mib": 16,
+    "pause_ms": 800
+  }
+]

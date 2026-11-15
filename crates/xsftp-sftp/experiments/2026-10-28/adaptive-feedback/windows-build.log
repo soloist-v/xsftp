@@ -1,0 +1,4 @@
+   Compiling xsftp-sftp v0.1.0 (/home/vincent-yang/workspace/projects/xsftp/crates/xsftp-sftp)
+   Compiling xsftp-core v0.1.0 (/home/vincent-yang/workspace/projects/xsftp/crates/xsftp-core)
+   Compiling xsftp v0.1.0 (/home/vincent-yang/workspace/projects/xsftp/crates/xsftp-app)
+    Finished `release` profile [optimized] target(s) in 33.15s

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "trace-capacity-recovery",
+    "engine": "trace",
+    "mode": "adaptive",
+    "requests": 16,
+    "mib": 64,
+    "direction": "download",
+    "link_phases": [
+      {
+        "after_mib": 16,
+        "rtt_ms": 100,
+        "rate_mib": 4
+      },
+      {
+        "after_mib": 40,
+        "rtt_ms": 100,
+        "rate_mib": 32
+      }
+    ]
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-28",
+  "implementation": "xsftp-core using xsftp-sftp adaptive readers and writers",
+  "servers": ["10.168.124.97", "10.168.124.99", "10.168.124.100"],
+  "payload_bytes": 131091,
+  "verification": "downloaded bytes equal original input",
+  "cases": [
+    { "case": "local_upload_and_open_download", "passed": true },
+    { "case": "relay_10.168.124.97:22_to_10.168.124.99:22", "passed": true },
+    { "case": "relay_10.168.124.99:22_to_10.168.124.100:22", "passed": true },
+    { "case": "same_server_copy_and_rename_move", "passed": true },
+    { "case": "editor_create_save_read_range_access_and_metadata", "passed": true },
+    { "case": "directory_tasks_and_empty_files", "passed": true }
+  ],
+  "elapsed_seconds": 87.357466768,
+  "scratch_cleaned": true,
+  "workspace_tests_passed": 281,
+  "workspace_tests_ignored": 3,
+  "sftp_clippy_warnings_denied": "passed",
+  "windows_release": {
+    "target": "x86_64-pc-windows-msvc",
+    "build": "passed",
+    "bytes": 25261056,
+    "sha256": "fbf112af9d0ba70b0773fa9bbf17c6b773a61a3292047099ed6ffac9ad757bcf",
+    "subsystem": "GUI",
+    "icon_resources": true,
+    "dynamic_crt_imports": false,
+    "interactive_windows_test": false
+  },
+  "limitations": "Small functional integration check; does not measure convergence or establish a throughput improvement."
+}

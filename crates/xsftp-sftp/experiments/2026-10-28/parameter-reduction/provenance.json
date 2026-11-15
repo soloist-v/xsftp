@@ -1,0 +1,28 @@
+{
+  "source_sha256": {
+    "crates/xsftp-sftp/src/lib.rs": "79374ee826b8ee2735f895f1f74280800b47d79a68db7e666fe065917e645bf0",
+    "crates/xsftp-sftp/src/control.rs": "ced457d743df58f9df755abfdf5528424f6b98856b45a74accebd74704c46263",
+    "crates/xsftp-sftp/src/reader.rs": "643275e6825b08c2a3d5b14112a0eda0a597db6ed8f12444a8cb07d067683138",
+    "crates/xsftp-sftp/src/writer.rs": "4452495793951ae4c3d2ac0dbce75a7f7b243c78ccf71bf409d164b2287bf30f",
+    "crates/xsftp-sftp/examples/parameter_sweep.rs": "b9c78a33b21d74f2b5fc21c798607cb77c395dfed1d38549a96198d04a286e79",
+    "crates/xsftp-sftp/tests/support/mod.rs": "c2c12641afbf60ca6fc3c055691751c0578de901e5de5c0b60c90aa1177041f9",
+    "crates/xsftp-sftp/examples/support/ssh.rs": "8d0345d3d6df9872d6ad4903a1c4cba383c5922b8d8447d749bb5edc19f83eef",
+    "crates/xsftp-sftp/experiments/run_parameter_lab.py": "3630781703af447ab929e4e45344586abea91f69d3c292265cf0a7acb8291002",
+    "crates/xsftp-sftp/experiments/run_remote_sweep.py": "7a2c872d5bd0bcd0dbfbfe1370f9613159eb407cd3508e38cb3b0ae5ac9e515c",
+    "crates/xsftp-sftp/experiments/analyze_parameter_sweep.py": "d77be444441db29aee24917ae4a149bfec5c7f8672d1651ab1a24ed5fad1c4a7"
+  },
+  "binaries": {
+    "parameter_sweep_wan_snapshot": "55b90a8ca12097fdd49ea1c2014babc43706bce1e3602e52bac3ce6e02086937",
+    "parameter_sweep_final": "1bfd36e7d1d8ede732476ad14383a07cfb625a8053126e205c01c72401b94dcd"
+  },
+  "validation": {
+    "workspace_passed": 281,
+    "workspace_ignored": 3,
+    "sftp_clippy_warnings_denied": "passed including final phase/runtime instrumentation",
+    "transfers_verified": 279,
+    "full_windows_reached": 279,
+    "local_scratch_directories_removed": 4,
+    "remote_scratch_directories_removed": 3
+  },
+  "note": "Manual experiment only. Default application SFTP implementation and settings unchanged. Original binary identity is in lab-manifest.json, fixed-cap and WAN binary identity in their manifests, and the final phase-instrumented binary in large-file/lab-manifest.json."
+}

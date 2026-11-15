@@ -1,0 +1,9 @@
+<script>
+// Cancel native file navigation before WebView IPC dispatches the drop.
+for (const type of ['dragenter', 'dragover', 'drop']) {
+    document.addEventListener(type, event => {
+        const types = Array.from(event.dataTransfer?.types || []);
+        if (types.includes('Files') || types.includes('text/uri-list')) event.preventDefault();
+    }, true);
+}
+</script>

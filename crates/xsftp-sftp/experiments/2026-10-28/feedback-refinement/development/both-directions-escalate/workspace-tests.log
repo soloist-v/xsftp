@@ -1,0 +1,383 @@
+   Compiling xsftp-sftp v0.1.0 (/var/home/vincent-yang/workspace/projects/xsftp/crates/xsftp-sftp)
+   Compiling xsftp-core v0.1.0 (/var/home/vincent-yang/workspace/projects/xsftp/crates/xsftp-core)
+   Compiling xsftp v0.1.0 (/var/home/vincent-yang/workspace/projects/xsftp/crates/xsftp-app)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.96s
+     Running unittests src/lib.rs (target/debug/deps/dioxus_terminal-074102bad3a47fb1)
+
+running 51 tests
+test clipboard::tests::copied_text_is_available_to_another_clipboard_client ... ignored, requires an isolated desktop clipboard (run under Xvfb)
+test find::tests::plain_text_drops_trailing_empty_lines ... ok
+test keys::tests::arrows_follow_the_cursor_key_mode ... ok
+test find::tests::only_hits_on_screen_become_highlights ... ok
+test find::tests::the_live_screen_needs_no_scrolling_and_history_is_centered ... ok
+test find::tests::columns_account_for_wide_characters ... ok
+test keys::tests::editing_and_function_keys ... ok
+test keys::tests::alt_prefixes_escape ... ok
+test find::tests::matches_ignore_case_and_do_not_overlap ... ok
+test find::tests::view_membership_follows_the_offset ... ok
+test keys::tests::keys_without_input_are_ignored ... ok
+test keys::tests::ctrl_letters_become_control_codes ... ok
+test keys::tests::modified_navigation_keys_carry_the_modifier ... ok
+test keys::tests::plain_text_and_enter ... ok
+test render::tests::a_hidden_cursor_is_not_drawn ... ok
+test render::tests::a_color_change_starts_a_new_run ... ok
+test render::tests::equally_styled_text_is_one_run ... ok
+test render::tests::highlighted_cells_form_their_own_runs ... ok
+test render::tests::the_cursor_is_its_own_cell ... ok
+test render::tests::trailing_blanks_are_dropped ... ok
+test render::tests::truecolor_and_attributes_are_kept ... ok
+test render::tests::wide_characters_take_one_run_for_two_cells ... ok
+test session::tests::a_redraw_is_announced_for_every_change ... ok
+test session::tests::a_notice_on_a_full_screen_scrolls_it ... ok
+test session::tests::an_unchanged_size_is_not_reported ... ok
+test session::tests::a_notice_goes_below_the_last_line_not_where_the_cursor_is ... ok
+test session::tests::dropping_every_link_closes_the_backend ... ok
+test session::tests::all_text_includes_history ... ok
+test session::tests::status_queries_are_answered ... ok
+test session::tests::fed_bytes_appear_on_the_screen ... ok
+test term::tests::css_and_hex_forms ... ok
+test session::tests::hits_follow_new_output ... ok
+test term::tests::the_palette_has_the_standard_corners ... ok
+test session::tests::pasted_text_is_bracketed_only_when_asked ... ok
+test session::tests::history_can_be_scrolled_and_typing_returns_to_the_end ... ok
+test theme::tests::test_theme_custom ... ok
+test theme::tests::test_theme_default_is_dark ... ok
+test session::tests::typed_bytes_reach_the_backend_in_order ... ok
+test theme::tests::test_theme_zinc ... ok
+test session::tests::searching_scrolls_to_a_hit_in_history_and_steps_through_hits ... ok
+test widget::tests::bold_base_colors_are_bright ... ok
+test widget::tests::default_colors_come_from_the_theme ... ok
+test widget::tests::explicit_backgrounds_are_drawn ... ok
+test widget::tests::menu_and_find_messages_decode ... ok
+test widget::tests::messages_from_the_page_decode ... ok
+test widget::tests::native_clipboard_requests_decode ... ok
+test widget::tests::only_wide_runs_get_the_box_class ... ok
+test widget::tests::rows_are_a_whole_number_of_pixels_tall ... ok
+test widget::tests::search_hits_override_the_colors ... ok
+test widget::tests::the_cursor_and_inverse_swap_colors_but_not_together ... ok
+test widget::tests::the_menu_stays_inside_the_box ... ok
+
+test result: ok. 50 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/xsftp-35f6fa718a07e99c)
+
+running 85 tests
+test platform::clipboard::tests::external_files_and_text_replace_internal_file_copies ... ignored, requires an isolated desktop clipboard (run under Xvfb)
+test format::tests::durations_use_two_units ... ok
+test platform::desktop::linux::tests::a_cancelled_dialog_yields_no_path ... ok
+test format::tests::remaining_needs_speed_and_total ... ok
+test format::tests::exact_size_groups_digits ... ok
+test platform::desktop::linux::tests::a_kde_session_prefers_kdialog ... ok
+test platform::desktop::linux::tests::installed_tools_win_over_the_portal ... ok
+test platform::desktop::linux::tests::folder_mode_is_requested_only_for_folders ... ok
+test format::tests::failure_toast_names_the_task_and_the_reason ... ok
+test ui::columns::tests::row_width_adds_gaps_and_padding ... ok
+test ui::columns::tests::task_columns_keep_the_action_column_fixed ... ok
+test ui::columns::tests::template_marks_resized_columns_as_fixed ... ok
+test ui::browser::external_drop_tests::gtk_uri_drops_decode_spaces_and_unicode_and_match_native_paths ... ok
+test ui::browser::external_drop_tests::text_and_unrelated_uri_drops_cannot_reuse_cached_native_paths ... ok
+test ui::editor::window_tests::move_keeps_part_of_the_window_visible ... ok
+test ui::editor::window_tests::north_west_keeps_opposite_corner_and_minimum_size ... ok
+test ui::editor::window_tests::south_east_grows_and_clamps_to_viewport ... ok
+test ui::editor::window_tests::waits_for_measurement ... ok
+test ui::history::tests::an_unresolved_home_is_not_remembered ... ok
+test ui::history::tests::back_returns_the_places_left_most_recent_first ... ok
+test ui::file_icon::tests::classifies_basic_types ... ok
+test ui::history::tests::going_up_points_at_the_folder_just_left ... ok
+test ui::history::tests::leaving_the_same_place_twice_is_one_step ... ok
+test ui::history::tests::local_paths_work_the_same_way ... ok
+test ui::history::tests::nothing_is_pointed_at_unless_the_new_folder_is_an_ancestor ... ok
+test ui::history::tests::trailing_slashes_do_not_matter ... ok
+test ui::layout::tests::a_pane_with_one_browser_tab_opens_a_copy_instead ... ok
+test ui::layout::tests::a_pane_dropped_on_itself_or_a_missing_pane_changes_nothing ... ok
+test ui::layout::tests::a_pane_with_one_non_browser_tab_cannot_be_split ... ok
+test ui::history::tests::the_history_is_bounded ... ok
+test ui::layout::tests::a_tab_dropped_on_a_pane_goes_to_its_end ... ok
+test ui::layout::tests::a_tab_dropped_on_another_panes_tab_lands_before_it_and_is_selected ... ok
+test ui::layout::tests::a_window_of_only_terminals_saves_a_home_folder ... ok
+test ui::layout::tests::cross_pane_moves_reject_nonsense ... ok
+test ui::layout::tests::dropping_a_pane_takes_the_place_of_the_target_and_renumbers ... ok
+test ui::layout::tests::dropping_a_tab_takes_the_place_of_the_target ... ok
+test ui::layout::tests::moving_a_pane_closes_gaps_and_keeps_tab_order_inside_panes ... ok
+test ui::layout::tests::moving_the_last_tab_out_empties_the_pane_and_leaves_the_others_selection ... ok
+test ui::layout::tests::older_session_tabs_restore_as_browsers_in_the_same_pane ... ok
+test ui::layout::tests::panes_are_labelled_by_their_place_from_the_left ... ok
+test ui::layout::tests::panes_are_ordered_and_a_window_always_has_one ... ok
+test ui::layout::tests::splitting_moves_any_kind_of_tab_when_the_pane_has_several ... ok
+test ui::layout::tests::reordering_one_pane_leaves_the_others_and_the_selection_alone ... ok
+test ui::layout::tests::splitting_moves_the_selected_tab_to_a_new_pane_on_the_right ... ok
+test ui::layout::tests::splitting_pushes_the_panes_on_the_right_further_right ... ok
+test ui::layout::tests::tabs_only_reorder_inside_their_own_pane ... ok
+test ui::layout::tests::terminals_are_not_saved_and_panes_keep_an_active_tab ... ok
+test ui::layout::tests::the_drop_marker_sits_after_the_target_when_dragging_forward ... ok
+test ui::layout::tests::the_pane_drop_marker_follows_the_drag_direction ... ok
+test ui::listing::tests::clicking_a_header_toggles_or_switches ... ok
+test ui::listing::tests::default_is_name_ascending_with_directories_first ... ok
+test ui::listing::tests::descending_name_keeps_directories_on_top ... ok
+test ui::listing::tests::modified_puts_unknown_times_first_when_ascending ... ok
+test ui::listing::tests::size_sorts_files_and_orders_directories_by_name ... ok
+test ui::listing::tests::widths_have_a_floor_and_feed_the_grid ... ok
+test ui::listing_cache::tests::a_copied_tab_starts_with_the_listing_of_the_original ... ok
+test ui::listing_cache::tests::a_different_folder_session_or_tab_is_never_reused ... ok
+test ui::listing_cache::tests::a_newer_listing_replaces_the_older_one_and_forgetting_drops_it ... ok
+test ui::listing_cache::tests::a_remount_inside_the_window_gets_the_same_entries ... ok
+test ui::listing_cache::tests::nothing_is_reused_until_the_layout_code_opens_the_window ... ok
+test ui::listing_cache::tests::the_window_closes ... ok
+test ui::pane_widths::tests::a_divider_trades_width_between_its_two_panes_only ... ok
+test ui::pane_widths::tests::neither_pane_goes_under_the_minimum ... ok
+test ui::pane_widths::tests::nonsense_changes_nothing ... ok
+test ui::pane_widths::tests::resizing_visible_neighbours_preserves_collapsed_widths ... ok
+test ui::pane_widths::tests::style_follows_the_stored_widths_only_while_they_fit_the_panes ... ok
+test ui::pane_widths::tests::the_pair_keeps_its_total ... ok
+test ui::pane_widths::tests::two_panes_too_narrow_for_the_minimum_split_evenly_at_the_limit ... ok
+test ui::pointer::tests::decodes_every_phase ... ok
+test ui::pointer::tests::only_move_is_not_final ... ok
+test ui::pointer::tests::rejects_unknown_phase_and_keeps_fields ... ok
+test ui::select::tests::a_measurement_needs_all_seven_numbers ... ok
+test ui::select::tests::a_watcher_is_re_armed_only_if_it_missed_a_list_that_is_still_open ... ok
+test ui::select::tests::coordinates_are_relative_to_the_dialog_that_clips_fixed_children ... ok
+test ui::select::tests::the_list_opens_above_the_button_when_the_bottom_is_too_close ... ok
+test ui::select::tests::the_list_opens_below_the_button_when_it_fits ... ok
+test ui::select::tests::verdicts_from_the_page_map_to_outcomes ... ok
+test ui::tasks::tests::dragging_up_grows_the_dock_and_dragging_down_shrinks_it ... ok
+test ui::tasks::tests::the_dock_height_is_a_whole_number_of_pixels ... ok
+test ui::tasks::tests::the_dock_height_stays_between_the_minimum_and_a_share_of_the_window ... ok
+test ui::terminal::tests::notices_are_one_line_that_ends_its_row ... ok
+test ui::terminal::tests::only_a_lone_r_reconnects ... ok
+test ui::terminal::tests::the_close_notice_names_the_reason_only_when_there_is_one ... ok
+test ui::terminal::tests::user_input_maps_to_remote_input ... ok
+test ui::shell::tests::pane_interactions_retain_browser_state_and_follow_mouse_focus ... ok
+
+test result: ok. 84 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+     Running unittests src/lib.rs (target/debug/deps/xsftp_core-80efd73cecb6aa20)
+
+running 85 tests
+test archive::tests::remote_remove_is_guarded ... ok
+test archive::tests::quotes_remote_paths ... ok
+test archive::tests::quotes_compress_members ... ok
+test archive::tests::strips_compound_suffix ... ok
+test engine::tests::clearing_keeps_active_tasks_and_children_of_active_parents ... ok
+test engine::tests::frequent_or_duplicate_observations_do_not_lose_bytes_or_create_speed_spikes ... ok
+test archive::tests::names_an_archive_for_the_chosen_format ... ok
+test engine::tests::long_sampling_gaps_discard_the_old_speed ... ok
+test engine::tests::progress_after_the_stall_timeout_cannot_revive_an_expired_estimate ... ok
+test engine::tests::restarting_the_byte_counter_discards_the_old_speed ... ok
+test engine::tests::speed_decays_during_stalls_and_warms_up_again_after_progress_resumes ... ok
+test engine::tests::speed_smoothing_follows_bandwidth_changes_independently_of_sample_spacing ... ok
+test engine::tests::speed_warms_up_from_new_bytes_without_counting_the_existing_offset_or_startup_wait ... ok
+test engine::tests::the_list_shows_live_work_first_then_queued_then_paused_then_finished ... ok
+test failure::tests::each_reader_sees_every_failure_once ... ok
+test engine::tests::task_snapshots_reset_estimates_when_tasks_stop_running_and_prune_deleted_tasks ... ok
+test failure::tests::keeps_only_recent_failures ... ok
+test model::tests::endpoints_match_by_account_not_by_session_row ... ok
+test model::tests::a_custom_theme_is_judged_by_its_text_colour_then_its_background ... ok
+test model::tests::built_in_themes_know_whether_they_are_dark ... ok
+test model::tests::local_session_is_always_first_and_the_rest_keep_their_order ... ok
+test model::tests::legacy_pane_names_become_indexes ... ok
+test model::tests::moving_a_session_swaps_it_with_its_neighbour ... ok
+test model::tests::only_tasks_that_will_not_run_again_count_as_finished ... ok
+test model::tests::nothing_moves_past_the_local_session_or_the_ends_of_the_list ... ok
+test local_transfer::tests::preserves_unicode_names_and_excludes_duplicate_subtrees ... ok
+test model::tests::saved_theme_tokens_ignore_retired_fields ... ok
+test monitor::tests::full_refresh_can_clear_disks_and_cpu_hotplug_needs_a_new_baseline ... ok
+test monitor::tests::malformed_or_unsupported_samples_are_not_successful_zero_readings ... ok
+test local_transfer::tests::rejects_relative_and_missing_sources ... ok
+test monitor::tests::reboot_duplicate_time_and_counter_resets_invalidate_rates ... ok
+test monitor::tests::memory_falls_back_for_old_kernels_and_clamps_available_memory ... ok
+test monitor::tests::samples_parse_units_mount_names_and_default_interface ... ok
+test monitor::tests::zero_network_activity_is_zero_and_new_interfaces_need_a_baseline ... ok
+test ops::tests::payload_roundtrips_and_rejects_garbage ... ok
+test paths::tests::checked_file_name_accepts_only_single_components ... ok
+test paths::tests::deleting_protects_windows_drives_and_network_share_roots ... ok
+test paths::tests::numbered_copy_name ... ok
+test paths::tests::remote_join_and_parent ... ok
+test paths::tests::root_is_the_top_of_each_tree ... ok
+test paths::tests::same_directory_ignores_dots_without_resolving_symlink_parents ... ok
+test paths::tests::sanitize_rejects_traversal ... ok
+test paths::tests::tilde_is_the_login_directory ... ok
+test paths::tests::windows_drive_root_shape ... ok
+test paths::tests::within_compares_whole_components ... ok
+test perms::tests::clearing_executable_removes_search_bits ... ok
+test perms::tests::directory_round_trip_keeps_dolphin_presets ... ok
+test perms::tests::executable_file_stays_executable_when_modify_is_unchanged ... ok
+test fs::sftp::transfer_tests::dropped_sinks_retire_the_session_instead_of_returning_it_to_the_idle_pool ... ok
+test prompt::tests::a_standing_answer_only_covers_questions_that_offer_it ... ok
+test prompt::tests::an_answer_reaches_only_its_task ... ok
+test prompt::tests::apply_to_all_settles_the_batch_and_later_questions ... ok
+test prompt::tests::asks_in_arrival_order ... ok
+test prompt::tests::questions_that_are_not_batchable_never_leave_a_standing_answer ... ok
+test prompt::tests::replies_the_question_did_not_offer_are_ignored ... ok
+test prompt::tests::withdrawn_questions_disappear ... ok
+test relay::tests::a_failing_destination_stops_the_reader_and_reports_its_error ... ok
+test fs::sftp::transfer_tests::metadata_and_direct_file_operations_use_the_new_client_too ... ok
+test relay::tests::cancellation_stops_the_relay ... ok
+test relay::tests::interrupted_relay_reports_only_vouched_bytes ... ok
+test db::tests::seeds_local_session_and_roundtrips_remote ... ok
+test relay::tests::resume_plan_trusts_only_consistent_state ... ok
+test secrets::tests::file_secret_roundtrip ... ok
+test terminal::tests::nothing_is_typed_without_startup_text ... ok
+test terminal::tests::quoting_keeps_one_word_whatever_the_name ... ok
+test terminal::tests::run_types_the_file_from_its_own_directory ... ok
+test ops::tests::cancellation_wins_over_pending_work ... ok
+test terminal::tests::startup_waits_for_the_prompt_to_settle ... ok
+test terminal::tests::the_shell_starts_in_the_given_directory ... ok
+test text::tests::recognizes_common_code_and_configs ... ok
+test text::tests::rejects_large_or_binary_buffers ... ok
+test relay::tests::reading_runs_ahead_while_the_destination_is_slow ... ok
+test monitor::tests::actual_collection_script_runs_without_installing_server_tools ... ok
+test fs::sftp::transfer_tests::resuming_a_transfer_replaces_an_uncertain_tail_without_touching_the_prefix ... ok
+test pipeline::tests::relay_roundtrip_and_resume ... ok
+test relay::tests::relays_everything_and_acknowledges_at_the_end ... ok
+test fs::sftp::transfer_tests::cached_protocol_fallbacks_use_one_adaptive_handle_and_preserve_content ... ok
+test ops::tests::archiver_failures_carry_the_reason ... ok
+test fs::local::tests::streams_a_file_and_resumes_from_an_offset ... ok
+test db::tests::removes_retired_theme_and_migrates_only_its_selection ... ok
+test fs::sftp::transfer_tests::the_application_relay_uses_adaptive_readers_and_writers_on_both_servers ... ok
+test fs::sftp::monitor_tests::a_hung_monitor_does_not_block_browsing_and_cancelling_closes_only_its_connection ... ok
+test fs::sftp::monitor_tests::samples_over_a_dedicated_authenticated_ssh_connection ... ok
+test ops::tests::a_cancelled_archiver_is_killed ... ok
+test fs::sftp::monitor_tests::command_errors_missing_exit_status_and_oversized_output_are_not_valid_samples ... ok
+
+test result: ok. 85 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/sessions.rs (target/debug/deps/sessions-20591a891c5f6ce6)
+
+running 8 tests
+test the_local_session_stays_first_and_edges_do_nothing ... ok
+test new_sessions_go_to_the_end_after_the_local_session ... ok
+test non_ssh_monitors_are_rejected_before_connecting ... ok
+test non_ssh_terminals_are_rejected_before_resolving_a_network_home ... ok
+test a_bad_local_home_is_rejected_and_the_old_one_is_kept ... ok
+test the_local_home_can_be_changed_to_an_existing_directory ... ok
+test deleting_a_session_leaves_the_rest_in_order ... ok
+test sessions_move_up_and_down_and_the_order_is_kept ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/tasks.rs (target/debug/deps/tasks-e7036f4c3199abaa)
+
+running 24 tests
+test deleting_a_root_alias_is_rejected_before_queuing_anything ... ok
+test a_folder_cannot_be_copied_into_itself ... ok
+test importing_validates_all_paths_before_creating_tasks ... ok
+test moving_into_the_same_folder_is_a_no_op ... ok
+test cancelling_a_task_that_waits_for_an_answer_withdraws_the_question ... ok
+test copying_to_a_dot_alias_creates_a_duplicate_without_truncating_the_source ... ok
+test failures_are_reported_with_their_reason ... ok
+test rename_rejects_existing_files_and_directories_and_invalid_names ... ok
+test an_empty_file_does_not_silently_replace_an_existing_one ... ok
+test deleting_runs_as_tasks_and_missing_paths_count_as_deleted ... ok
+test copying_with_rename_picks_a_free_name ... ok
+test the_root_cannot_be_deleted ... ok
+test a_failed_compression_reports_why ... ok
+test importing_local_files_copies_trees_once_and_preserves_sources ... ok
+test cancelling_a_queued_delete_is_immediate_and_retry_still_works ... ok
+test a_paused_task_can_be_cancelled_and_retried ... ok
+test moving_a_folder_into_an_existing_one_merges_and_keeps_skipped_files ... ok
+test moving_onto_an_existing_file_asks_and_overwrite_applies_to_all ... ok
+test a_merged_move_removes_the_source_only_when_everything_arrived ... ok
+test overwrite_rechecks_file_identity_after_waiting_for_an_answer ... ok
+test skipping_keeps_both_files_and_without_apply_all_each_conflict_is_asked ... ok
+test copy_and_move_reject_hard_links_to_the_source ... ok
+test copying_through_symlink_aliases_cannot_overwrite_or_recurse_into_the_source ... ok
+test compressing_is_a_task_and_an_existing_archive_asks_first ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.91s
+
+     Running tests/themes.rs (target/debug/deps/themes-f2e25856a62bcae5)
+
+running 1 test
+test themes_start_in_dark_and_fall_back_without_losing_custom_themes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (target/debug/deps/xsftp_sftp-1145c29d648cfa4f)
+
+running 7 tests
+test control::tests::a_valid_capacity_drop_can_override_probe_cooldown ... ok
+test control::tests::a_clearly_harmful_shrink_rolls_back_after_one_valid_epoch ... ok
+test control::tests::a_long_idle_still_discards_an_unverified_probe_and_stale_reference ... ok
+test control::tests::an_invalid_probe_epoch_preserves_the_stable_setting_and_learning ... ok
+test control::tests::an_unmeasurable_startup_probe_does_not_add_a_failure_cooldown ... ok
+test control::tests::failed_probes_in_both_directions_back_off_before_trying_again ... ok
+test control::tests::modest_losses_and_successful_shrinks_still_require_a_pair ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/feedback.rs (target/debug/deps/feedback-340aa766541c4e6a)
+
+running 9 tests
+test aborting_requests_releases_live_bytes_without_counting_success ... ok
+test a_memory_budget_smaller_than_the_configured_minimum_window_still_makes_progress ... ok
+test successful_out_of_order_bytes_are_measured_separately_from_the_resume_checkpoint ... ok
+test completed_but_uncollected_writes_are_not_live_or_a_reason_to_grow ... ok
+test a_slow_download_consumer_keeps_prefetch_bounded_and_freezes_learning ... ok
+test a_slow_upload_source_does_not_trigger_window_exploration ... ok
+test a_download_pause_after_learning_does_not_probe_without_demand ... ok
+test downloads_can_shrink_and_recover_despite_failed_probe_cooldown ... ok
+test capacity_recovery_can_reenter_fast_exploration_after_a_drop ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
+
+     Running tests/streams.rs (target/debug/deps/streams-0750886cdc6fb694)
+
+running 13 tests
+test directory_and_file_operations_share_the_new_client ... ok
+test a_cancelled_read_future_can_be_retried_without_skipping_bytes ... ok
+test ranged_reads_and_partial_writes_preserve_the_other_bytes ... ok
+test servers_returning_short_reads_are_retried_without_gaps ... ok
+test small_input_chunks_are_coalesced_into_full_write_packets ... ok
+test resumed_streaming_discards_only_the_unconfirmed_tail ... ok
+test dropping_an_unfinished_reader_retires_the_channel ... ok
+test a_source_truncated_during_download_is_an_error_not_a_successful_eof ... ok
+test writer_confirmations_advance_while_the_caller_is_busy_elsewhere ... ok
+test dropped_writes_can_resume_over_a_fresh_channel_from_a_confirmed_checkpoint ... ok
+test streaming_download_is_ordered_bounded_and_releases_its_handle ... ok
+test two_server_streaming_relay_preserves_content_and_bounds_both_windows ... ok
+test downloads_adapt_within_the_configured_bounds ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/uploads.rs (target/debug/deps/uploads-3b4ec624f6b035bb)
+
+running 16 tests
+test creation_refuses_existing_files ... ok
+test invalid_settings_and_pre_cancelled_uploads_do_not_create_files ... ok
+test resume_rejects_a_remote_length_different_from_the_checkpoint ... ok
+test empty_files_complete_without_write_requests ... ok
+test the_negotiated_packet_cap_includes_all_write_headers ... ok
+test connection_loss_is_an_error_with_a_conservative_checkpoint ... ok
+test server_write_limit_and_missing_extension_are_respected ... ok
+test the_controller_does_not_tune_a_window_after_the_input_is_exhausted ... ok
+test write_errors_cannot_report_unconfirmed_data_as_success ... ok
+test dropping_the_upload_future_retires_the_dedicated_session ... ok
+test a_request_timeout_does_not_skip_a_hole_in_the_checkpoint ... ok
+test uploads_exact_bytes_with_a_bounded_parallel_window ... ok
+test delayed_first_ack_bounds_the_whole_unconfirmed_span ... ok
+test cancellation_and_resume_preserve_exact_content ... ok
+test adaptation_reduces_the_window_when_service_capacity_drops ... ok
+test adaptation_grows_only_with_backlog_and_stays_inside_bounds ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+   Doc-tests dioxus_terminal
+
+running 1 test
+test crates/dioxus-terminal/src/lib.rs - (line 11) ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.09s; merged doctests compilation took 0.08s
+   Doc-tests xsftp_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xsftp_sftp
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

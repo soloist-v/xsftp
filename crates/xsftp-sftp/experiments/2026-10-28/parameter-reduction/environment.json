@@ -1,0 +1,9 @@
+{
+  "platform": "Linux-7.2.11-ogc4.1.fc44.x86_64-x86_64-with-glibc2.43",
+  "machine": "x86_64",
+  "logical_cpus": 16,
+  "python": "3.14.8",
+  "sshd": "OpenSSH_10.2p1, OpenSSL 3.5.9 29 Sep 2026",
+  "tmp_filesystem": "Filesystem     Type  1K-blocks   Used Available Use% Mounted on\ntmpfs          tmpfs  32865944 374420  32491524   2% /tmp\n",
+  "measurement_note": "Download timing includes streaming SHA-256 sink; upload SHA-256 check is remote and outside timing. Compare configurations within each direction, not upload vs download absolute rates."
+}

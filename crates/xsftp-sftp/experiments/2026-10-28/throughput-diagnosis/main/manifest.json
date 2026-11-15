@@ -1,0 +1,220 @@
+{
+  "plan": [
+    {
+      "name": "legacy-auto16",
+      "engine": "legacy",
+      "mode": "adaptive",
+      "requests": 16
+    },
+    {
+      "name": "current-auto16",
+      "engine": "current",
+      "mode": "adaptive",
+      "requests": 16
+    },
+    {
+      "name": "current-fixed16",
+      "engine": "current",
+      "mode": "fixed",
+      "requests": 16
+    },
+    {
+      "name": "current-pinned16",
+      "engine": "current",
+      "mode": "pinned",
+      "requests": 16
+    },
+    {
+      "name": "current-fixed32",
+      "engine": "current",
+      "mode": "fixed",
+      "requests": 32
+    },
+    {
+      "name": "current-pinned32",
+      "engine": "current",
+      "mode": "pinned",
+      "requests": 32
+    },
+    {
+      "name": "current-fixed34",
+      "engine": "current",
+      "mode": "fixed",
+      "requests": 34
+    },
+    {
+      "name": "legacy-fixed32",
+      "engine": "legacy",
+      "mode": "fixed",
+      "requests": 32
+    },
+    {
+      "name": "current-fixed20",
+      "engine": "current",
+      "mode": "fixed",
+      "requests": 20
+    }
+  ],
+  "repeats": 3,
+  "ordering_seed": 2810,
+  "rtt_ms": 100,
+  "rate_mib_per_direction": 32,
+  "binaries": {
+    "legacy": {
+      "path": "/var/home/vincent-yang/workspace/projects/xsftp/target/throughput-diagnosis/legacy",
+      "sha256": "0f703d0a700a8cf9b609ee8cd1ce3f6851c6e4d2e2232f38f2511343c932c540"
+    },
+    "current": {
+      "path": "/var/home/vincent-yang/workspace/projects/xsftp/target/throughput-diagnosis/current",
+      "sha256": "dd4aa676f006dcb8c0d0d33d057e4273d384a79b70d191dee0984a19ce02fb6b"
+    }
+  },
+  "executed": [
+    {
+      "label": "r0-0-legacy-fixed32",
+      "records": 2,
+      "elapsed_seconds": 16.314724836000096
+    },
+    {
+      "label": "r0-1-current-fixed20",
+      "records": 2,
+      "elapsed_seconds": 18.285909136000555
+    },
+    {
+      "label": "r0-2-current-auto16",
+      "records": 2,
+      "elapsed_seconds": 16.890928086999338
+    },
+    {
+      "label": "r0-3-current-pinned16",
+      "records": 2,
+      "elapsed_seconds": 19.697200994000013
+    },
+    {
+      "label": "r0-4-current-pinned32",
+      "records": 2,
+      "elapsed_seconds": 16.30597065300026
+    },
+    {
+      "label": "r0-5-current-fixed32",
+      "records": 2,
+      "elapsed_seconds": 16.268117260002327
+    },
+    {
+      "label": "r0-6-legacy-auto16",
+      "records": 2,
+      "elapsed_seconds": 16.390569537001284
+    },
+    {
+      "label": "r0-7-current-fixed16",
+      "records": 2,
+      "elapsed_seconds": 19.699537014999805
+    },
+    {
+      "label": "r0-8-current-fixed34",
+      "records": 2,
+      "elapsed_seconds": 16.32541934999972
+    },
+    {
+      "label": "r1-0-legacy-auto16",
+      "records": 2,
+      "elapsed_seconds": 16.412174101002165
+    },
+    {
+      "label": "r1-1-current-pinned16",
+      "records": 2,
+      "elapsed_seconds": 19.654363724002906
+    },
+    {
+      "label": "r1-2-current-fixed20",
+      "records": 2,
+      "elapsed_seconds": 18.180894855002407
+    },
+    {
+      "label": "r1-3-legacy-fixed32",
+      "records": 2,
+      "elapsed_seconds": 16.266310845003318
+    },
+    {
+      "label": "r1-4-current-pinned32",
+      "records": 2,
+      "elapsed_seconds": 16.288756615998864
+    },
+    {
+      "label": "r1-5-current-fixed34",
+      "records": 2,
+      "elapsed_seconds": 16.28447514200161
+    },
+    {
+      "label": "r1-6-current-fixed16",
+      "records": 2,
+      "elapsed_seconds": 19.67975663499965
+    },
+    {
+      "label": "r1-7-current-fixed32",
+      "records": 2,
+      "elapsed_seconds": 16.27436307899916
+    },
+    {
+      "label": "r1-8-current-auto16",
+      "records": 2,
+      "elapsed_seconds": 16.867431596001552
+    },
+    {
+      "label": "r2-0-current-pinned32",
+      "records": 2,
+      "elapsed_seconds": 16.262235991001944
+    },
+    {
+      "label": "r2-1-current-auto16",
+      "records": 2,
+      "elapsed_seconds": 17.07276648899642
+    },
+    {
+      "label": "r2-2-current-fixed16",
+      "records": 2,
+      "elapsed_seconds": 19.63316900100108
+    },
+    {
+      "label": "r2-3-legacy-auto16",
+      "records": 2,
+      "elapsed_seconds": 16.38339277799969
+    },
+    {
+      "label": "r2-4-current-fixed34",
+      "records": 2,
+      "elapsed_seconds": 16.303454947999853
+    },
+    {
+      "label": "r2-5-current-fixed20",
+      "records": 2,
+      "elapsed_seconds": 18.206203233999986
+    },
+    {
+      "label": "r2-6-current-pinned16",
+      "records": 2,
+      "elapsed_seconds": 19.66993395100144
+    },
+    {
+      "label": "r2-7-legacy-fixed32",
+      "records": 2,
+      "elapsed_seconds": 16.26639531100227
+    },
+    {
+      "label": "r2-8-current-fixed32",
+      "records": 2,
+      "elapsed_seconds": 16.293942522999714
+    }
+  ],
+  "seeds": {
+    "64": {
+      "bytes": 67108864,
+      "sha256": "d9b3d09dc3e1f918746030caf9e26cfb1a7a7a2c09fd884cd145a821bcdfdd10"
+    }
+  },
+  "temporary_keys_seed_and_daemon_cleaned": true,
+  "proxy": {
+    "bytes": 3635661884,
+    "peak_queued_chunks": 64
+  }
+}

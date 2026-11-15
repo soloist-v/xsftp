@@ -1,0 +1,15 @@
+{
+  "binary_sha256": "2b15f135a382605fe47c0eb9a85ab8c53ec0e6f84203fb126398261c3e959cab",
+  "controller": "initial minimal Vegas-style prototype",
+  "block_size": 65536,
+  "request_timeout_seconds": 120,
+  "trial_timeout_seconds": 180,
+  "short_test_mib": 1,
+  "short_test_rounds": 2,
+  "short_test_modes": [
+    "upstream16",
+    "16",
+    "64",
+    "adaptive"
+  ]
+}

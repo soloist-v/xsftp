@@ -1,0 +1,51 @@
+{
+  "files": {
+    "crates/xsftp-sftp/src/control.rs": "702c872f3b7c8f9148f2ac44ec5cb76da1c630f595d4b12733206cf699480057",
+    "crates/xsftp-sftp/tests/feedback.rs": "988e25068a8f188924b19fd9572bee5b0c9e2aae8761cd4de24058ad4893f2d0",
+    "crates/xsftp-sftp/examples/closed_loop.rs": "11f6836326c8665f1818c06480eabfb754f7c88c012328d6095f630363391408",
+    "crates/xsftp-sftp/examples/parameter_sweep.rs": "8a2f2bb4dba20494bfecb43dde8471ac73f5df9c78e3cc31233a80e5b1627e4a",
+    "crates/xsftp-sftp/experiments/run_feedback_diagnosis.py": "66b07ac5b2f9afa1480fce25265f2af9d28cfcb15a18e436fc88cdbd569e2024",
+    "crates/xsftp-sftp/experiments/run_parameter_lab.py": "0e4e58716cf768f990f43dbe226654d5247451966f8b0baeae725cadcddd215a",
+    "crates/xsftp-sftp/experiments/analyze_feedback_refinement.py": "68083ce7b2631b7944dc7aacef0302befb2f8e95ed807e9112323f4c24d816f6",
+    "crates/xsftp-sftp/ADAPTIVE_REFINEMENT.md": "006ff701cab8729dc0ea7a6b53f7da59f8e83e67a119b343a578ac81cdbfc7f0",
+    "Cargo.lock": "da1c35889c03de50f6c13c4f9f5ca6102406ea9d068d9e1e2a9fed66bd778685"
+  },
+  "source_archive_sha256": "8fe074c4480fdebff0712ba294345116b663f30d321502da57b8c394a512c8a6",
+  "tests": {
+    "passed": 298,
+    "failed": 0,
+    "ignored": 3
+  },
+  "sftp_clippy_passed": true,
+  "format_passed": true,
+  "windows": {
+    "path": "target/x86_64-pc-windows-msvc/release/xsftp.exe",
+    "bytes": 25296896,
+    "sha256": "da82bb3eb569b58d1d8c685544768cda51db6712298bf9c74d16232d2f647fe1",
+    "x86_64_gui": true,
+    "icons_and_group_present": true,
+    "imports": [
+      "kernel32.dll",
+      "user32.dll",
+      "shell32.dll",
+      "api-ms-win-core-synch-l1-2-0.dll",
+      "ws2_32.dll",
+      "bcryptprimitives.dll",
+      "comctl32.dll",
+      "gdi32.dll",
+      "advapi32.dll",
+      "dwmapi.dll",
+      "oleaut32.dll",
+      "ntdll.dll",
+      "ole32.dll",
+      "shlwapi.dll",
+      "bcrypt.dll"
+    ],
+    "windows_interactive_tested": false
+  },
+  "final_counts": {
+    "real": 60,
+    "model": 96
+  },
+  "non_controller_production_paths_unchanged": true
+}

@@ -1,0 +1,87 @@
+{
+  "legacy": {
+    "binary_sha256": "0f703d0a700a8cf9b609ee8cd1ce3f6851c6e4d2e2232f38f2511343c932c540",
+    "source_sha256": {
+      "control.rs": "ced457d743df58f9df755abfdf5528424f6b98856b45a74accebd74704c46263",
+      "lib.rs": "79374ee826b8ee2735f895f1f74280800b47d79a68db7e666fe065917e645bf0",
+      "connection.rs": "e5153857fef2c2cb84472fcdd6daf15eef7b4d00d3fb7f8b57f49fee6cb26b28",
+      "writer.rs": "4452495793951ae4c3d2ac0dbce75a7f7b243c78ccf71bf409d164b2287bf30f",
+      "reader.rs": "643275e6825b08c2a3d5b14112a0eda0a597db6ed8f12444a8cb07d067683138",
+      "client.rs": "044930d63bdebccdd548e0764b2fbf7c7b0c8a3c0740ed0cf897365d67667ade"
+    }
+  },
+  "current": {
+    "binary_sha256": "dd4aa676f006dcb8c0d0d33d057e4273d384a79b70d191dee0984a19ce02fb6b",
+    "source_sha256": {
+      "control.rs": "40fb3ab2079139ee7f7e422caef7f33fa4ec66f8ac08833b4b531c25dd4faf95",
+      "lib.rs": "1657eec2b48cfa33911a2497a97ae2cbdfe83fd68127d902fb850c9a5ed9e61e",
+      "connection.rs": "e5153857fef2c2cb84472fcdd6daf15eef7b4d00d3fb7f8b57f49fee6cb26b28",
+      "writer.rs": "cf09f49d2a6930ba7a93a87f638fbaf1bf3251f227d520ae619a272a322339ca",
+      "reader.rs": "20b7224f75810efd6e39c2c1d2df94bc9246d49220a818baecc40916269c066b",
+      "client.rs": "044930d63bdebccdd548e0764b2fbf7c7b0c8a3c0740ed0cf897365d67667ade"
+    }
+  },
+  "trace": {
+    "binary_sha256": "8c082dd038a264365be2d397ff46ab5035b7802dda8625835a308f3e67966900",
+    "source_sha256": {
+      "control.rs": "47de4df9faaa93907f261efd37e4b47f3f5bffbfff219ae8e4178283bd3bc796",
+      "lib.rs": "1657eec2b48cfa33911a2497a97ae2cbdfe83fd68127d902fb850c9a5ed9e61e",
+      "connection.rs": "e5153857fef2c2cb84472fcdd6daf15eef7b4d00d3fb7f8b57f49fee6cb26b28",
+      "writer.rs": "cf09f49d2a6930ba7a93a87f638fbaf1bf3251f227d520ae619a272a322339ca",
+      "reader.rs": "20b7224f75810efd6e39c2c1d2df94bc9246d49220a818baecc40916269c066b",
+      "client.rs": "044930d63bdebccdd548e0764b2fbf7c7b0c8a3c0740ed0cf897365d67667ade"
+    }
+  },
+  "no-down": {
+    "binary_sha256": "009aaeafc660b74270a0ee57fd6f599f489f8d9364fad08b6b378bfae3955a15",
+    "source_sha256": {
+      "control.rs": "3524597f2cf556b08ade6f95c80f097950b24403535f905085bcbe0a36e21aad",
+      "lib.rs": "1657eec2b48cfa33911a2497a97ae2cbdfe83fd68127d902fb850c9a5ed9e61e",
+      "connection.rs": "e5153857fef2c2cb84472fcdd6daf15eef7b4d00d3fb7f8b57f49fee6cb26b28",
+      "writer.rs": "cf09f49d2a6930ba7a93a87f638fbaf1bf3251f227d520ae619a272a322339ca",
+      "reader.rs": "20b7224f75810efd6e39c2c1d2df94bc9246d49220a818baecc40916269c066b",
+      "client.rs": "044930d63bdebccdd548e0764b2fbf7c7b0c8a3c0740ed0cf897365d67667ade"
+    }
+  },
+  "measurement_sources_sha256": {
+    "common/examples/parameter_sweep.rs": "5c9702712f0d26ce7cf52343f7749267df3f593b1a9f40a90ee266ae00087d20",
+    "common/examples/controller_cost.rs": "df4432fb7f6eca44d8fb1cf2992104c4680e581347c30f710e7310980d3f3e4a",
+    "common/examples/support/ssh.rs": "c3676b115008e0e4e1a3c4659ec8cf0d8ddef9026894b238e131ced862b68001",
+    "common/tests/support/mod.rs": "47a141579b6e6ad8cf2c617536a564ad94e95069bd27ea80e59aa9c348c09b73",
+    "common/src/control.rs": "40fb3ab2079139ee7f7e422caef7f33fa4ec66f8ac08833b4b531c25dd4faf95",
+    "legacy/Cargo.lock": "34eca5734adfea9c21b53f94f31b5e4a540f1d4bb9b4245bd1ca3b81f60f9287",
+    "legacy/Cargo.toml": "cf0812a6667099b3b88d93e66b3063edda1fe545cdbcc45fb25323c301466b84",
+    "legacy/src/control.rs": "ced457d743df58f9df755abfdf5528424f6b98856b45a74accebd74704c46263",
+    "legacy/src/lib.rs": "79374ee826b8ee2735f895f1f74280800b47d79a68db7e666fe065917e645bf0",
+    "legacy/src/connection.rs": "e5153857fef2c2cb84472fcdd6daf15eef7b4d00d3fb7f8b57f49fee6cb26b28",
+    "legacy/src/writer.rs": "4452495793951ae4c3d2ac0dbce75a7f7b243c78ccf71bf409d164b2287bf30f",
+    "legacy/src/reader.rs": "643275e6825b08c2a3d5b14112a0eda0a597db6ed8f12444a8cb07d067683138",
+    "legacy/src/client.rs": "044930d63bdebccdd548e0764b2fbf7c7b0c8a3c0740ed0cf897365d67667ade",
+    "current/Cargo.lock": "993e95a741406c1513adcd74d0434a3b98a224ae4c9b72676f9041aff007cadf",
+    "current/Cargo.toml": "3c6d4cca50d076538a355502c86c0e2df5e12c6fe95591fe4739730f3bad964f",
+    "current/src/control.rs": "40fb3ab2079139ee7f7e422caef7f33fa4ec66f8ac08833b4b531c25dd4faf95",
+    "current/src/lib.rs": "1657eec2b48cfa33911a2497a97ae2cbdfe83fd68127d902fb850c9a5ed9e61e",
+    "current/src/connection.rs": "e5153857fef2c2cb84472fcdd6daf15eef7b4d00d3fb7f8b57f49fee6cb26b28",
+    "current/src/writer.rs": "cf09f49d2a6930ba7a93a87f638fbaf1bf3251f227d520ae619a272a322339ca",
+    "current/src/reader.rs": "20b7224f75810efd6e39c2c1d2df94bc9246d49220a818baecc40916269c066b",
+    "current/src/client.rs": "044930d63bdebccdd548e0764b2fbf7c7b0c8a3c0740ed0cf897365d67667ade",
+    "trace/Cargo.lock": "0ab9cfe81a295a9daab9c9d5e72cb153f35b30ab14b40878cfb76fb6780a6029",
+    "trace/Cargo.toml": "d827b995f99695a00b3fdc6c150ad367b0def569e6de916456a394ca4a093016",
+    "trace/src/control.rs": "47de4df9faaa93907f261efd37e4b47f3f5bffbfff219ae8e4178283bd3bc796",
+    "trace/src/lib.rs": "1657eec2b48cfa33911a2497a97ae2cbdfe83fd68127d902fb850c9a5ed9e61e",
+    "trace/src/connection.rs": "e5153857fef2c2cb84472fcdd6daf15eef7b4d00d3fb7f8b57f49fee6cb26b28",
+    "trace/src/writer.rs": "cf09f49d2a6930ba7a93a87f638fbaf1bf3251f227d520ae619a272a322339ca",
+    "trace/src/reader.rs": "20b7224f75810efd6e39c2c1d2df94bc9246d49220a818baecc40916269c066b",
+    "trace/src/client.rs": "044930d63bdebccdd548e0764b2fbf7c7b0c8a3c0740ed0cf897365d67667ade",
+    "no-down/Cargo.lock": "869d87fc1f7734f6e2de2f8eff143f5c163656c7ee9b3c6aafbb5fefa156891e",
+    "no-down/Cargo.toml": "05d4886abde5b20b2dc521397e830387ff2a0f095be006881c0d0f1a03607074",
+    "no-down/src/control.rs": "3524597f2cf556b08ade6f95c80f097950b24403535f905085bcbe0a36e21aad",
+    "no-down/src/lib.rs": "1657eec2b48cfa33911a2497a97ae2cbdfe83fd68127d902fb850c9a5ed9e61e",
+    "no-down/src/connection.rs": "e5153857fef2c2cb84472fcdd6daf15eef7b4d00d3fb7f8b57f49fee6cb26b28",
+    "no-down/src/writer.rs": "cf09f49d2a6930ba7a93a87f638fbaf1bf3251f227d520ae619a272a322339ca",
+    "no-down/src/reader.rs": "20b7224f75810efd6e39c2c1d2df94bc9246d49220a818baecc40916269c066b",
+    "no-down/src/client.rs": "044930d63bdebccdd548e0764b2fbf7c7b0c8a3c0740ed0cf897365d67667ade"
+  },
+  "source_archive_sha256": "6dba736699b1625eb1dd90b2ee4785add7bd4fdc2329f417db8e4aeef36e8c02",
+  "note": "Distinct diagnostic package names, common library name xsftp_sftp; identical dependency versions. Production scheduler sources were not edited."
+}

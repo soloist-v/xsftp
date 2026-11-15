@@ -1,0 +1,2251 @@
+{
+  "plan": [
+    {
+      "name": "baseline-capacity-recovery",
+      "engine": "baseline",
+      "mode": "adaptive",
+      "requests": 16,
+      "mib": 64,
+      "link_phases": [
+        {
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "name": "baseline-latency-step",
+      "engine": "baseline",
+      "mode": "adaptive",
+      "requests": 16,
+      "mib": 64,
+      "rtt_ms": 20,
+      "link_phases": [
+        {
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "name": "baseline-short-pause",
+      "engine": "baseline",
+      "mode": "adaptive",
+      "requests": 16,
+      "mib": 64,
+      "direction": "download",
+      "pause_at_mib": 16,
+      "pause_ms": 100
+    },
+    {
+      "name": "baseline-long-pause",
+      "engine": "baseline",
+      "mode": "adaptive",
+      "requests": 16,
+      "mib": 64,
+      "direction": "download",
+      "pause_at_mib": 16,
+      "pause_ms": 800
+    },
+    {
+      "name": "refined-capacity-recovery",
+      "engine": "refined",
+      "mode": "adaptive",
+      "requests": 16,
+      "mib": 64,
+      "link_phases": [
+        {
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "name": "refined-latency-step",
+      "engine": "refined",
+      "mode": "adaptive",
+      "requests": 16,
+      "mib": 64,
+      "rtt_ms": 20,
+      "link_phases": [
+        {
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "name": "refined-short-pause",
+      "engine": "refined",
+      "mode": "adaptive",
+      "requests": 16,
+      "mib": 64,
+      "direction": "download",
+      "pause_at_mib": 16,
+      "pause_ms": 100
+    },
+    {
+      "name": "refined-long-pause",
+      "engine": "refined",
+      "mode": "adaptive",
+      "requests": 16,
+      "mib": 64,
+      "direction": "download",
+      "pause_at_mib": 16,
+      "pause_ms": 800
+    }
+  ],
+  "repeats": 3,
+  "ordering_seed": 2810,
+  "rtt_ms": 100,
+  "rate_mib_per_direction": 32,
+  "binaries": {
+    "baseline": {
+      "path": "/var/home/vincent-yang/workspace/projects/xsftp/target/feedback-refinement/baseline",
+      "sha256": "976eae8d12c379418aab373acd56f0a85105f4a446d58283836d1657a7f81cc9"
+    },
+    "refined": {
+      "path": "/var/home/vincent-yang/workspace/projects/xsftp/target/feedback-refinement/refined",
+      "sha256": "3a4869f7d9f64b579cac666a118c6536945aca3a99b53128121e598a2e43332f"
+    }
+  },
+  "executed": [
+    {
+      "label": "r0-0-baseline-short-pause",
+      "records": 1,
+      "elapsed_seconds": 10.533484927000245,
+      "host_before": {
+        "load_average": [
+          2.6826171875,
+          2.50146484375,
+          2.7431640625
+        ],
+        "cpu_ticks": [
+          1372055,
+          257,
+          128491,
+          17882248,
+          11583,
+          52775,
+          11710,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          2.35009765625,
+          2.43505859375,
+          2.71826171875
+        ],
+        "cpu_ticks": [
+          1372429,
+          257,
+          128620,
+          17898658,
+          11584,
+          52831,
+          11732,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r0-1-refined-latency-step",
+      "records": 2,
+      "elapsed_seconds": 18.53379202999895,
+      "host_before": {
+        "load_average": [
+          2.35009765625,
+          2.43505859375,
+          2.71826171875
+        ],
+        "cpu_ticks": [
+          1372430,
+          257,
+          128620,
+          17898659,
+          11584,
+          52831,
+          11732,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.8974609375,
+          2.3251953125,
+          2.67578125
+        ],
+        "cpu_ticks": [
+          1373910,
+          257,
+          129128,
+          17926488,
+          11622,
+          52922,
+          11775,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r0-2-refined-long-pause",
+      "records": 1,
+      "elapsed_seconds": 11.171137854000335,
+      "host_before": {
+        "load_average": [
+          1.8974609375,
+          2.3251953125,
+          2.67578125
+        ],
+        "cpu_ticks": [
+          1373910,
+          257,
+          129128,
+          17926489,
+          11622,
+          52922,
+          11775,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.68505859375,
+          2.2646484375,
+          2.65185546875
+        ],
+        "cpu_ticks": [
+          1374533,
+          257,
+          129275,
+          17943681,
+          11623,
+          52970,
+          11800,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r0-3-baseline-long-pause",
+      "records": 1,
+      "elapsed_seconds": 11.455954101998941,
+      "host_before": {
+        "load_average": [
+          1.68505859375,
+          2.2646484375,
+          2.65185546875
+        ],
+        "cpu_ticks": [
+          1374533,
+          257,
+          129275,
+          17943681,
+          11623,
+          52970,
+          11800,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.64697265625,
+          2.2392578125,
+          2.63916015625
+        ],
+        "cpu_ticks": [
+          1375171,
+          257,
+          129494,
+          17961295,
+          11635,
+          53042,
+          11833,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r0-4-refined-capacity-recovery",
+      "records": 2,
+      "elapsed_seconds": 25.641203048000534,
+      "host_before": {
+        "load_average": [
+          1.64697265625,
+          2.2392578125,
+          2.63916015625
+        ],
+        "cpu_ticks": [
+          1375171,
+          257,
+          129494,
+          17961296,
+          11635,
+          53042,
+          11833,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          2.04296875,
+          2.29638671875,
+          2.6474609375
+        ],
+        "cpu_ticks": [
+          1377853,
+          257,
+          130170,
+          17999325,
+          11649,
+          53196,
+          11905,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r0-5-baseline-capacity-recovery",
+      "records": 2,
+      "elapsed_seconds": 25.884861987000477,
+      "host_before": {
+        "load_average": [
+          2.04296875,
+          2.29638671875,
+          2.6474609375
+        ],
+        "cpu_ticks": [
+          1377853,
+          257,
+          130170,
+          17999325,
+          11649,
+          53196,
+          11905,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.67822265625,
+          2.19091796875,
+          2.603515625
+        ],
+        "cpu_ticks": [
+          1379746,
+          257,
+          130696,
+          18038753,
+          11655,
+          53364,
+          11977,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r0-6-baseline-latency-step",
+      "records": 2,
+      "elapsed_seconds": 18.79627141399942,
+      "host_before": {
+        "load_average": [
+          1.67822265625,
+          2.19091796875,
+          2.603515625
+        ],
+        "cpu_ticks": [
+          1379746,
+          257,
+          130696,
+          18038754,
+          11655,
+          53364,
+          11977,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.546875,
+          2.12890625,
+          2.57373046875
+        ],
+        "cpu_ticks": [
+          1380554,
+          257,
+          130953,
+          18067867,
+          11661,
+          53462,
+          12017,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r0-7-refined-short-pause",
+      "records": 1,
+      "elapsed_seconds": 10.437314488000993,
+      "host_before": {
+        "load_average": [
+          1.546875,
+          2.12890625,
+          2.57373046875
+        ],
+        "cpu_ticks": [
+          1380554,
+          257,
+          130953,
+          18067868,
+          11661,
+          53462,
+          12017,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.38232421875,
+          2.07470703125,
+          2.55078125
+        ],
+        "cpu_ticks": [
+          1380972,
+          257,
+          131121,
+          18084059,
+          11663,
+          53514,
+          12042,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r1-0-baseline-capacity-recovery",
+      "records": 2,
+      "elapsed_seconds": 26.084741542999836,
+      "host_before": {
+        "load_average": [
+          1.38232421875,
+          2.07470703125,
+          2.55078125
+        ],
+        "cpu_ticks": [
+          1380972,
+          257,
+          131121,
+          18084059,
+          11663,
+          53514,
+          12042,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          2.0185546875,
+          2.150390625,
+          2.56005859375
+        ],
+        "cpu_ticks": [
+          1384365,
+          257,
+          132482,
+          18120554,
+          12298,
+          53664,
+          12103,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r1-1-baseline-long-pause",
+      "records": 1,
+      "elapsed_seconds": 11.440728875999412,
+      "host_before": {
+        "load_average": [
+          2.0185546875,
+          2.150390625,
+          2.56005859375
+        ],
+        "cpu_ticks": [
+          1384365,
+          257,
+          132482,
+          18120554,
+          12298,
+          53664,
+          12103,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.78759765625,
+          2.095703125,
+          2.537109375
+        ],
+        "cpu_ticks": [
+          1384733,
+          257,
+          132634,
+          18138379,
+          12325,
+          53724,
+          12128,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r1-2-refined-long-pause",
+      "records": 1,
+      "elapsed_seconds": 11.233406970000942,
+      "host_before": {
+        "load_average": [
+          1.78759765625,
+          2.095703125,
+          2.537109375
+        ],
+        "cpu_ticks": [
+          1384733,
+          257,
+          132634,
+          18138379,
+          12325,
+          53724,
+          12128,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.59228515625,
+          2.04248046875,
+          2.51513671875
+        ],
+        "cpu_ticks": [
+          1387409,
+          257,
+          133106,
+          18153198,
+          12344,
+          53806,
+          12158,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r1-3-refined-capacity-recovery",
+      "records": 2,
+      "elapsed_seconds": 27.17172753200066,
+      "host_before": {
+        "load_average": [
+          1.59228515625,
+          2.04248046875,
+          2.51513671875
+        ],
+        "cpu_ticks": [
+          1387409,
+          257,
+          133106,
+          18153198,
+          12344,
+          53806,
+          12158,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          3.689453125,
+          2.5283203125,
+          2.6630859375
+        ],
+        "cpu_ticks": [
+          1404073,
+          257,
+          134596,
+          18178386,
+          12407,
+          54069,
+          12243,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r1-4-refined-latency-step",
+      "records": 2,
+      "elapsed_seconds": 18.778209871999934,
+      "host_before": {
+        "load_average": [
+          3.689453125,
+          2.5283203125,
+          2.6630859375
+        ],
+        "cpu_ticks": [
+          1404073,
+          257,
+          134596,
+          18178387,
+          12407,
+          54069,
+          12243,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          3.314453125,
+          2.501953125,
+          2.6513671875
+        ],
+        "cpu_ticks": [
+          1408237,
+          257,
+          134858,
+          18204162,
+          12412,
+          54157,
+          12284,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r1-5-refined-short-pause",
+      "records": 1,
+      "elapsed_seconds": 10.525914400999682,
+      "host_before": {
+        "load_average": [
+          3.314453125,
+          2.501953125,
+          2.6513671875
+        ],
+        "cpu_ticks": [
+          1408237,
+          257,
+          134858,
+          18204162,
+          12412,
+          54157,
+          12284,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          3.33984375,
+          2.53515625,
+          2.66064453125
+        ],
+        "cpu_ticks": [
+          1413770,
+          257,
+          135303,
+          18215004,
+          12420,
+          54244,
+          12317,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r1-6-baseline-short-pause",
+      "records": 1,
+      "elapsed_seconds": 10.905338851000124,
+      "host_before": {
+        "load_average": [
+          3.33984375,
+          2.53515625,
+          2.66064453125
+        ],
+        "cpu_ticks": [
+          1413771,
+          257,
+          135303,
+          18215004,
+          12420,
+          54244,
+          12317,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          4.8125,
+          2.9013671875,
+          2.77880859375
+        ],
+        "cpu_ticks": [
+          1419403,
+          257,
+          135986,
+          18226155,
+          12424,
+          54333,
+          12355,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r1-7-baseline-latency-step",
+      "records": 2,
+      "elapsed_seconds": 18.70336717600003,
+      "host_before": {
+        "load_average": [
+          4.8125,
+          2.9013671875,
+          2.77880859375
+        ],
+        "cpu_ticks": [
+          1419403,
+          257,
+          135986,
+          18226156,
+          12424,
+          54333,
+          12355,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          3.74609375,
+          2.75830078125,
+          2.7333984375
+        ],
+        "cpu_ticks": [
+          1421317,
+          257,
+          136432,
+          18253829,
+          12441,
+          54434,
+          12398,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r2-0-baseline-latency-step",
+      "records": 2,
+      "elapsed_seconds": 18.766686401999323,
+      "host_before": {
+        "load_average": [
+          3.74609375,
+          2.75830078125,
+          2.7333984375
+        ],
+        "cpu_ticks": [
+          1421317,
+          257,
+          136432,
+          18253831,
+          12441,
+          54434,
+          12398,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          2.82958984375,
+          2.611328125,
+          2.68505859375
+        ],
+        "cpu_ticks": [
+          1422703,
+          257,
+          136828,
+          18282095,
+          12562,
+          54538,
+          12447,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r2-1-baseline-capacity-recovery",
+      "records": 2,
+      "elapsed_seconds": 26.039318932000242,
+      "host_before": {
+        "load_average": [
+          2.82958984375,
+          2.611328125,
+          2.68505859375
+        ],
+        "cpu_ticks": [
+          1422703,
+          257,
+          136828,
+          18282097,
+          12562,
+          54538,
+          12447,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.98828125,
+          2.43212890625,
+          2.62255859375
+        ],
+        "cpu_ticks": [
+          1423690,
+          257,
+          137149,
+          18322405,
+          12673,
+          54815,
+          12498,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r2-2-refined-short-pause",
+      "records": 1,
+      "elapsed_seconds": 10.450127574998987,
+      "host_before": {
+        "load_average": [
+          1.98828125,
+          2.43212890625,
+          2.62255859375
+        ],
+        "cpu_ticks": [
+          1423690,
+          257,
+          137149,
+          18322406,
+          12673,
+          54815,
+          12498,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.75537109375,
+          2.3681640625,
+          2.599609375
+        ],
+        "cpu_ticks": [
+          1423981,
+          257,
+          137297,
+          18338740,
+          12675,
+          54868,
+          12520,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r2-3-refined-long-pause",
+      "records": 1,
+      "elapsed_seconds": 11.148009164999166,
+      "host_before": {
+        "load_average": [
+          1.75537109375,
+          2.3681640625,
+          2.599609375
+        ],
+        "cpu_ticks": [
+          1423981,
+          257,
+          137297,
+          18338740,
+          12675,
+          54868,
+          12520,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.60693359375,
+          2.3017578125,
+          2.57373046875
+        ],
+        "cpu_ticks": [
+          1424318,
+          257,
+          137438,
+          18356135,
+          12690,
+          54925,
+          12544,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r2-4-refined-latency-step",
+      "records": 2,
+      "elapsed_seconds": 18.661018740000145,
+      "host_before": {
+        "load_average": [
+          1.60693359375,
+          2.3017578125,
+          2.57373046875
+        ],
+        "cpu_ticks": [
+          1424318,
+          257,
+          137438,
+          18356137,
+          12690,
+          54925,
+          12544,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.39794921875,
+          2.22119140625,
+          2.5419921875
+        ],
+        "cpu_ticks": [
+          1424800,
+          257,
+          137645,
+          18385410,
+          12694,
+          55019,
+          12582,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r2-5-baseline-long-pause",
+      "records": 1,
+      "elapsed_seconds": 11.226650313999926,
+      "host_before": {
+        "load_average": [
+          1.39794921875,
+          2.22119140625,
+          2.5419921875
+        ],
+        "cpu_ticks": [
+          1424800,
+          257,
+          137645,
+          18385410,
+          12694,
+          55019,
+          12582,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.30322265625,
+          2.16064453125,
+          2.51708984375
+        ],
+        "cpu_ticks": [
+          1425097,
+          257,
+          137758,
+          18403005,
+          12695,
+          55077,
+          12605,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r2-6-baseline-short-pause",
+      "records": 1,
+      "elapsed_seconds": 10.54855820100056,
+      "host_before": {
+        "load_average": [
+          1.30322265625,
+          2.16064453125,
+          2.51708984375
+        ],
+        "cpu_ticks": [
+          1425097,
+          257,
+          137758,
+          18403006,
+          12695,
+          55077,
+          12605,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.1025390625,
+          2.0888671875,
+          2.48974609375
+        ],
+        "cpu_ticks": [
+          1425396,
+          257,
+          137876,
+          18419497,
+          12699,
+          55130,
+          12628,
+          0
+        ]
+      }
+    },
+    {
+      "label": "r2-7-refined-capacity-recovery",
+      "records": 2,
+      "elapsed_seconds": 26.853800866998426,
+      "host_before": {
+        "load_average": [
+          1.1025390625,
+          2.0888671875,
+          2.48974609375
+        ],
+        "cpu_ticks": [
+          1425396,
+          257,
+          137876,
+          18419498,
+          12699,
+          55130,
+          12628,
+          0
+        ]
+      },
+      "host_after": {
+        "load_average": [
+          1.12255859375,
+          2.0166015625,
+          2.4541015625
+        ],
+        "cpu_ticks": [
+          1427282,
+          257,
+          138360,
+          18460352,
+          12710,
+          55275,
+          12691,
+          0
+        ]
+      }
+    }
+  ],
+  "seeds": {
+    "64": {
+      "bytes": 67108864,
+      "sha256": "d9b3d09dc3e1f918746030caf9e26cfb1a7a7a2c09fd884cd145a821bcdfdd10"
+    }
+  },
+  "temporary_keys_seed_and_daemon_cleaned": true,
+  "proxy": {
+    "bytes": 2423682964,
+    "peak_queued_chunks": 64
+  },
+  "links": [
+    {
+      "label": "r0-0-baseline-short-pause",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12114.793033916,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-0-baseline-short-pause",
+      "wire_bytes": 67301688,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12115.961308509,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-1-refined-latency-step",
+      "wire_bytes": 9304,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12125.34007225,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-1-refined-latency-step",
+      "wire_bytes": 67351288,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12125.790840057,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16840324,
+          "monotonic_seconds": 12126.567676757,
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41995300,
+          "monotonic_seconds": 12132.586403771,
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-1-refined-latency-step",
+      "wire_bytes": 67298516,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12134.063346399,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16798968,
+          "monotonic_seconds": 12134.870314853,
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41965912,
+          "monotonic_seconds": 12142.055636598,
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-2-refined-long-pause",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12143.873721074,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-2-refined-long-pause",
+      "wire_bytes": 67304084,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12145.03491538,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-3-baseline-long-pause",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12155.041501299,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-3-baseline-long-pause",
+      "wire_bytes": 67307320,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12156.206639301,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-4-refined-capacity-recovery",
+      "wire_bytes": 9304,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12166.50393336,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-4-refined-capacity-recovery",
+      "wire_bytes": 67350216,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12167.675007943,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16807028,
+          "monotonic_seconds": 12170.187932519,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41963372,
+          "monotonic_seconds": 12176.008153124,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-4-refined-capacity-recovery",
+      "wire_bytes": 67305176,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12179.10358231,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16796600,
+          "monotonic_seconds": 12182.20436138,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 42004028,
+          "monotonic_seconds": 12188.373656712,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-5-baseline-capacity-recovery",
+      "wire_bytes": 9304,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12192.144211176,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-5-baseline-capacity-recovery",
+      "wire_bytes": 67350028,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12193.30564083,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16838262,
+          "monotonic_seconds": 12195.822061848,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41962908,
+          "monotonic_seconds": 12201.64240295,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-5-baseline-capacity-recovery",
+      "wire_bytes": 67303016,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12204.735925946,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16796008,
+          "monotonic_seconds": 12207.840151453,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 42003188,
+          "monotonic_seconds": 12214.105474419,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-6-baseline-latency-step",
+      "wire_bytes": 9304,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12218.023298384,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-6-baseline-latency-step",
+      "wire_bytes": 67351252,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12218.466710266,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16840772,
+          "monotonic_seconds": 12219.242102506,
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41963312,
+          "monotonic_seconds": 12225.520729528,
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-6-baseline-latency-step",
+      "wire_bytes": 67298616,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12226.998608957,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16783036,
+          "monotonic_seconds": 12227.803113741,
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41968556,
+          "monotonic_seconds": 12235.004760784,
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-7-refined-short-pause",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12236.819644812,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r0-7-refined-short-pause",
+      "wire_bytes": 67302584,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12237.985353875,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-0-baseline-capacity-recovery",
+      "wire_bytes": 9304,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12247.258658858,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-0-baseline-capacity-recovery",
+      "wire_bytes": 67349768,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12248.42028374,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16806343,
+          "monotonic_seconds": 12250.93364494,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41962436,
+          "monotonic_seconds": 12256.774645182,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-0-baseline-capacity-recovery",
+      "wire_bytes": 67303224,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12259.923715246,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16828436,
+          "monotonic_seconds": 12263.029380152,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 42002972,
+          "monotonic_seconds": 12269.300287371,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-1-baseline-long-pause",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12273.339728362,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-1-baseline-long-pause",
+      "wire_bytes": 67307884,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12274.506290286,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-2-refined-long-pause",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12284.786370087,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-2-refined-long-pause",
+      "wire_bytes": 67303620,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12285.947993865,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-3-refined-capacity-recovery",
+      "wire_bytes": 9304,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12296.045175819,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-3-refined-capacity-recovery",
+      "wire_bytes": 67351384,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12297.427774336,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16807436,
+          "monotonic_seconds": 12299.955138534,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41963900,
+          "monotonic_seconds": 12305.775488755,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-3-refined-capacity-recovery",
+      "wire_bytes": 67307360,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12308.934050656,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16796112,
+          "monotonic_seconds": 12312.040770437,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 42003540,
+          "monotonic_seconds": 12318.165139577,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-4-refined-latency-step",
+      "wire_bytes": 9304,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12323.205429932,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-4-refined-latency-step",
+      "wire_bytes": 67352980,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12323.650744236,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16806764,
+          "monotonic_seconds": 12324.426289986,
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41964020,
+          "monotonic_seconds": 12330.702344965,
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-4-refined-latency-step",
+      "wire_bytes": 67298596,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12332.16917848,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16791612,
+          "monotonic_seconds": 12332.976521468,
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41968612,
+          "monotonic_seconds": 12340.157858136,
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-5-refined-short-pause",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12341.980289868,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-5-refined-short-pause",
+      "wire_bytes": 67302708,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12343.184950999,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-6-baseline-short-pause",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12352.537173142,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-6-baseline-short-pause",
+      "wire_bytes": 67306980,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12353.819275896,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-7-baseline-latency-step",
+      "wire_bytes": 9304,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12363.4171746,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-7-baseline-latency-step",
+      "wire_bytes": 67350100,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12363.872348675,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16840644,
+          "monotonic_seconds": 12364.647290236,
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41995456,
+          "monotonic_seconds": 12370.942512086,
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r1-7-baseline-latency-step",
+      "wire_bytes": 67298628,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12372.294440773,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16798740,
+          "monotonic_seconds": 12373.101491929,
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41962136,
+          "monotonic_seconds": 12380.300050219,
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-0-baseline-latency-step",
+      "wire_bytes": 9304,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12382.107399086,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-0-baseline-latency-step",
+      "wire_bytes": 67351096,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12382.549066897,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16806768,
+          "monotonic_seconds": 12383.324574812,
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41963776,
+          "monotonic_seconds": 12389.608177109,
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-0-baseline-latency-step",
+      "wire_bytes": 67298408,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12391.052089205,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16799036,
+          "monotonic_seconds": 12391.859453923,
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41957808,
+          "monotonic_seconds": 12399.061642569,
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-1-baseline-capacity-recovery",
+      "wire_bytes": 9304,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12400.877908537,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-1-baseline-capacity-recovery",
+      "wire_bytes": 67349460,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12402.045922694,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16806956,
+          "monotonic_seconds": 12404.568045713,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41962696,
+          "monotonic_seconds": 12410.39404698,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-1-baseline-capacity-recovery",
+      "wire_bytes": 67304264,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12413.484418421,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16828844,
+          "monotonic_seconds": 12416.610397362,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 42003292,
+          "monotonic_seconds": 12422.880593635,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-2-refined-short-pause",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12426.906207216,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-2-refined-short-pause",
+      "wire_bytes": 67301840,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12428.067277281,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-3-refined-long-pause",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12437.35613286,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-3-refined-long-pause",
+      "wire_bytes": 67304196,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12438.521116739,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-4-refined-latency-step",
+      "wire_bytes": 9304,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12448.512044112,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-4-refined-latency-step",
+      "wire_bytes": 67351196,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12448.953867005,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16806844,
+          "monotonic_seconds": 12449.73294896,
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41962800,
+          "monotonic_seconds": 12455.867908133,
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-4-refined-latency-step",
+      "wire_bytes": 67298292,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12457.354613067,
+          "rtt_ms": 20,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16799308,
+          "monotonic_seconds": 12458.161190212,
+          "after_mib": 16,
+          "rtt_ms": 300,
+          "rate_mib": 32
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41970056,
+          "monotonic_seconds": 12465.364173605,
+          "after_mib": 40,
+          "rtt_ms": 40,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-5-baseline-long-pause",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12467.175735112,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-5-baseline-long-pause",
+      "wire_bytes": 67300532,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12468.339672008,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-6-baseline-short-pause",
+      "wire_bytes": 7880,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12478.399170778,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-6-baseline-short-pause",
+      "wire_bytes": 67302276,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12479.566232672,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-7-refined-capacity-recovery",
+      "wire_bytes": 9304,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12488.951207183,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-7-refined-capacity-recovery",
+      "wire_bytes": 67350396,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12490.114718486,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16840052,
+          "monotonic_seconds": 12492.633158754,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 41963312,
+          "monotonic_seconds": 12498.452750628,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    },
+    {
+      "label": "r2-7-refined-capacity-recovery",
+      "wire_bytes": 67307784,
+      "events": [
+        {
+          "phase": -1,
+          "wire_bytes": 22,
+          "monotonic_seconds": 12501.546216146,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        },
+        {
+          "phase": 0,
+          "wire_bytes": 16796760,
+          "monotonic_seconds": 12504.64317472,
+          "after_mib": 16,
+          "rtt_ms": 100,
+          "rate_mib": 4
+        },
+        {
+          "phase": 1,
+          "wire_bytes": 42004216,
+          "monotonic_seconds": 12510.769372754,
+          "after_mib": 40,
+          "rtt_ms": 100,
+          "rate_mib": 32
+        }
+      ]
+    }
+  ]
+}

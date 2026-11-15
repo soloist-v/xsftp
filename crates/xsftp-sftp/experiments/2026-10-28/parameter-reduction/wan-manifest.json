@@ -1,0 +1,69 @@
+{
+  "binary_sha256": "55b90a8ca12097fdd49ea1c2014babc43706bce1e3602e52bac3ce6e02086937",
+  "hosts": [
+    {
+      "host": "10.168.124.97",
+      "host_key": "SHA256:omI5cg5XV12dMlfG8o2NLHnlpZyy0QSueRgv2OB5owQ",
+      "exit": 0,
+      "records": 4,
+      "elapsed_seconds": 74.91766658000051,
+      "scratch_records": [
+        {
+          "bytes": 1048576,
+          "host": "10.168.124.97",
+          "port": 22,
+          "scratch": "/tmp/xsftp-parameter-sweep.uImTswYG",
+          "sha256": "7e70774ef2be354a507ea236780678642f10ddb9ad0a37a82e128c95a89ec952"
+        },
+        {
+          "host": "10.168.124.97",
+          "scratch": "/tmp/xsftp-parameter-sweep.uImTswYG",
+          "scratch_cleaned": true
+        }
+      ]
+    },
+    {
+      "host": "10.168.124.99",
+      "host_key": "SHA256:YVKCyrmEcDnP0h1E9yOARzJ5aQi/6O9f/TPhK4cXbfM",
+      "exit": 0,
+      "records": 4,
+      "elapsed_seconds": 201.0623355610005,
+      "scratch_records": [
+        {
+          "bytes": 1048576,
+          "host": "10.168.124.99",
+          "port": 22,
+          "scratch": "/tmp/xsftp-parameter-sweep.ppBkjp4E",
+          "sha256": "7e70774ef2be354a507ea236780678642f10ddb9ad0a37a82e128c95a89ec952"
+        },
+        {
+          "host": "10.168.124.99",
+          "scratch": "/tmp/xsftp-parameter-sweep.ppBkjp4E",
+          "scratch_cleaned": true
+        }
+      ]
+    },
+    {
+      "host": "10.168.124.100",
+      "host_key": "SHA256:ZkJpiBMVhhrN/hc0pHMhBIORs3kYz1ef3UdBrN+jZK4",
+      "exit": 0,
+      "records": 4,
+      "elapsed_seconds": 239.68446656599917,
+      "scratch_records": [
+        {
+          "bytes": 1048576,
+          "host": "10.168.124.100",
+          "port": 22,
+          "scratch": "/tmp/xsftp-parameter-sweep.O2saHMux",
+          "sha256": "7e70774ef2be354a507ea236780678642f10ddb9ad0a37a82e128c95a89ec952"
+        },
+        {
+          "host": "10.168.124.100",
+          "scratch": "/tmp/xsftp-parameter-sweep.O2saHMux",
+          "scratch_cleaned": true
+        }
+      ]
+    }
+  ],
+  "limitation": "1 MiB per trial, four 256 KiB windows; two order-balanced repeats. WAN variance can exceed configuration effects."
+}

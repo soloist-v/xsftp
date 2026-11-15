@@ -1,0 +1,28 @@
+{
+  "legacy_binary_sha256": "e2e7aa5dde7bfa4854c6b1b4f47092be0f24020225eb291e37dd7362bf24e90d",
+  "standalone_dependencies_match_workspace_lock": true,
+  "library_sources": {
+    "crates/xsftp-sftp/src/control.rs": "ced457d743df58f9df755abfdf5528424f6b98856b45a74accebd74704c46263",
+    "crates/xsftp-sftp/src/lib.rs": "79374ee826b8ee2735f895f1f74280800b47d79a68db7e666fe065917e645bf0",
+    "crates/xsftp-sftp/src/connection.rs": "e5153857fef2c2cb84472fcdd6daf15eef7b4d00d3fb7f8b57f49fee6cb26b28",
+    "crates/xsftp-sftp/src/writer.rs": "4452495793951ae4c3d2ac0dbce75a7f7b243c78ccf71bf409d164b2287bf30f",
+    "crates/xsftp-sftp/src/reader.rs": "643275e6825b08c2a3d5b14112a0eda0a597db6ed8f12444a8cb07d067683138",
+    "crates/xsftp-sftp/src/client.rs": "044930d63bdebccdd548e0764b2fbf7c7b0c8a3c0740ed0cf897365d67667ade"
+  },
+  "harness_sha256": "f5f1153bf8377cc1cad1c174415bd0f460ee7bf9483d93a7d87871c327a9a397",
+  "legacy_source_archive_sha256": "e9db6437450b098004c76be819d73c794218d8661540be1d2ba13bcced6e0a1c",
+  "archive_files": {
+    "Cargo.toml": "357cad920dab5e0ad712133e8b3d8ef821f0744de84f226ca79cd6f4da5aa59a",
+    "Cargo.lock": "184895031b3562445bf31613aa1c5c7e63e5074dd0bf1b5b4da8eac27f06680a",
+    "examples/parameter_sweep.rs": "f5f1153bf8377cc1cad1c174415bd0f460ee7bf9483d93a7d87871c327a9a397",
+    "examples/support/ssh.rs": "8d0345d3d6df9872d6ad4903a1c4cba383c5922b8d8447d749bb5edc19f83eef",
+    "tests/support/mod.rs": "47a141579b6e6ad8cf2c617536a564ad94e95069bd27ea80e59aa9c348c09b73",
+    "src/control.rs": "ced457d743df58f9df755abfdf5528424f6b98856b45a74accebd74704c46263",
+    "src/lib.rs": "79374ee826b8ee2735f895f1f74280800b47d79a68db7e666fe065917e645bf0",
+    "src/connection.rs": "e5153857fef2c2cb84472fcdd6daf15eef7b4d00d3fb7f8b57f49fee6cb26b28",
+    "src/writer.rs": "4452495793951ae4c3d2ac0dbce75a7f7b243c78ccf71bf409d164b2287bf30f",
+    "src/reader.rs": "643275e6825b08c2a3d5b14112a0eda0a597db6ed8f12444a8cb07d067683138",
+    "src/client.rs": "044930d63bdebccdd548e0764b2fbf7c7b0c8a3c0740ed0cf897365d67667ade"
+  },
+  "note": "Isolated legacy library and common real-OpenSSH harness; not an application fallback."
+}

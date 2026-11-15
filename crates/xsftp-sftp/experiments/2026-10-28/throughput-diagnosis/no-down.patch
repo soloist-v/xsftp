@@ -1,0 +1,16 @@
+--- a/src/control.rs
++++ b/src/control.rs
+@@ -540,6 +540,13 @@
+         } else {
+             self.next
+         };
++        // Diagnostic ablation: skip active downward probes, retaining rollback.
++        if direction == Direction::Down {
++            self.next = Direction::Up;
++            self.hold = self.backoff;
++            self.backoff = (self.backoff * 2).min(8);
++            return;
++        }
+         let next = match direction {
+             Direction::Up => {
+                 if self.fast {

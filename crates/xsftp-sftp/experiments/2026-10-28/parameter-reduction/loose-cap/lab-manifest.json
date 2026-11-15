@@ -1,0 +1,22 @@
+{
+  "kind": "private_loopback_openssh",
+  "binary_sha256": "55b90a8ca12097fdd49ea1c2014babc43706bce1e3602e52bac3ce6e02086937",
+  "scenarios": [
+    {
+      "label": "openssh_loopback_fixed8192KiB_cap",
+      "modeled_rtt_seconds": 0,
+      "modeled_bytes_per_second_per_direction": 0,
+      "payload_mib": 64,
+      "rounds": 3,
+      "records": 12,
+      "buffer_budget_kib": 8192,
+      "elapsed_seconds": 6.445418154999061,
+      "proxy": {
+        "bytes": 0,
+        "peak_queued_chunks": 0
+      },
+      "limitation": "warm cached filesystem on loopback; not durable disk throughput"
+    }
+  ],
+  "temporary_keys_and_daemon_cleaned": true
+}

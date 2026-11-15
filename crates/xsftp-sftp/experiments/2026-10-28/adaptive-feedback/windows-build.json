@@ -1,0 +1,32 @@
+{
+  "exit_code": 0,
+  "elapsed_seconds": 33.3688597659966,
+  "path": "target/x86_64-pc-windows-msvc/release/xsftp.exe",
+  "bytes": 25296384,
+  "sha256": "1bcf12cd677bdc6e4bbd15562fe15a9281a4e41d9bc35538c521c1e93879609d",
+  "machine": "x86_64",
+  "subsystem": "Windows GUI",
+  "resource_types": [
+    3,
+    14
+  ],
+  "imports": [
+    "advapi32.dll",
+    "api-ms-win-core-synch-l1-2-0.dll",
+    "bcrypt.dll",
+    "bcryptprimitives.dll",
+    "comctl32.dll",
+    "dwmapi.dll",
+    "gdi32.dll",
+    "kernel32.dll",
+    "ntdll.dll",
+    "ole32.dll",
+    "oleaut32.dll",
+    "shell32.dll",
+    "shlwapi.dll",
+    "user32.dll",
+    "ws2_32.dll"
+  ],
+  "dynamic_msvc_crt_imports": [],
+  "interactive_windows_tested": false
+}

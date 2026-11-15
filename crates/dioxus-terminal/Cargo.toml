@@ -1,0 +1,29 @@
+[package]
+name = "dioxus-terminal"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "Terminal emulator widget for Dioxus: renders any byte stream (SSH channel, PTY, ...) through a vt100 screen"
+keywords = ["dioxus", "terminal", "vt100", "gui"]
+categories = ["gui", "command-line-interface"]
+
+[features]
+default = ["dioxus-widget"]
+dioxus-widget = ["dep:arboard", "dep:dioxus", "dep:futures-timer", "dep:serde"]
+
+[dependencies]
+arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"], optional = true }
+dioxus = { version = "0.7", features = ["desktop"], optional = true }
+futures-timer = { version = "3", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+tokio = { version = "1", features = ["sync"] }
+vt100 = "0.16"
+unicode-segmentation = "1"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(tarpaulin_include)'] }
+
+[dev-dependencies]
+serde_json = "1"
+tokio = { version = "1", features = ["sync", "macros", "rt"] }

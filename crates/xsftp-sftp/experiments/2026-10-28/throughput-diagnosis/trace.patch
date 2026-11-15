@@ -1,0 +1,86 @@
+--- a/src/control.rs
++++ b/src/control.rs
+@@ -24,7 +24,15 @@
+     completed: AtomicU64,
+     peak: AtomicUsize,
+     changes: AtomicUsize,
++    lock_wait_ns: AtomicU64,
++    lock_calls: AtomicU64,
+     inner: Mutex<Feedback>,
++}
++
++impl Drop for Shared {
++    fn drop(&mut self) {
++        eprintln!("XSFTP_DIAG {{\"kind\":\"lock_totals\",\"completed\":{},\"calls\":{},\"wait_ns\":{}}}",self.completed.load(Ordering::Relaxed),self.lock_calls.load(Ordering::Relaxed),self.lock_wait_ns.load(Ordering::Relaxed));
++    }
+ }
+ 
+ /// Dropping/cancelling a caller future must end its demand interval.
+@@ -83,12 +91,18 @@
+             completed: AtomicU64::new(0),
+             peak: AtomicUsize::new(0),
+             changes: AtomicUsize::new(0),
++            lock_wait_ns: AtomicU64::new(0),
++            lock_calls: AtomicU64::new(0),
+             inner: Mutex::new(Feedback::new(block, min, max, initial)),
+         }))
+     }
+ 
+     fn lock(&self) -> MutexGuard<'_, Feedback> {
+-        self.0.inner.lock().unwrap_or_else(|e| e.into_inner())
++        let before = std::time::Instant::now();
++        let guard = self.0.inner.lock().unwrap_or_else(|e| e.into_inner());
++        self.0.lock_wait_ns.fetch_add(before.elapsed().as_nanos() as u64, Ordering::Relaxed);
++        self.0.lock_calls.fetch_add(1, Ordering::Relaxed);
++        guard
+     }
+     pub(crate) fn limit(&self) -> usize {
+         self.0.limit.load(Ordering::Acquire)
+@@ -297,6 +311,7 @@
+ }
+ 
+ struct Feedback {
++    started: Instant,
+     block: usize,
+     min: usize,
+     max: usize,
+@@ -326,6 +341,7 @@
+     fn new(block: usize, min: usize, max: usize, limit: usize) -> Self {
+         let now = Instant::now();
+         Self {
++            started: now,
+             block,
+             min,
+             max,
+@@ -368,6 +384,7 @@
+         if limit == self.limit {
+             return;
+         }
++        eprintln!("XSFTP_DIAG {{\"kind\":\"resize\",\"t\":{},\"from\":{},\"to\":{}}}",now.duration_since(self.started).as_secs_f64(),self.limit,limit);
+         self.limit = limit;
+         self.generation += 1;
+         self.settling = self.pending;
+@@ -417,6 +434,7 @@
+             latency,
+             noise: 0.0,
+         };
++        eprintln!("XSFTP_DIAG {{\"kind\":\"epoch\",\"t\":{},\"window\":{},\"rate_mib\":{},\"latency_ms\":{},\"active\":{},\"full\":{},\"bytes\":{},\"elapsed\":{},\"send_span\":{},\"valid\":{}}}", now.duration_since(self.started).as_secs_f64(), self.limit, sample.rate/1048576.0, sample.latency.as_secs_f64()*1000.0, self.epoch.demand.as_secs_f64()/elapsed.as_secs_f64(),self.epoch.full.as_secs_f64()/elapsed.as_secs_f64(),self.epoch.bytes,elapsed.as_secs_f64(),send_span.as_secs_f64(),valid);
+         self.epoch = Epoch::new(now);
+         if !valid {
+             self.pair = None;
+@@ -437,6 +455,7 @@
+     }
+ 
+     fn apply(&mut self, sample: Measurement, now: Instant, shared: &Shared) {
++        eprintln!("XSFTP_DIAG {{\"kind\":\"pair\",\"t\":{},\"window\":{},\"rate_mib\":{},\"noise\":{}}}",now.duration_since(self.started).as_secs_f64(),self.limit,sample.rate/1048576.0,sample.noise);
+         if sample.noise > MAX_NOISE {
+             if let Some(trial) = self.trial.take() {
+                 self.resize(trial.from.limit, now, shared);
+@@ -459,6 +478,7 @@
+                 // indefinitely compounding a 5% loss at each shrink.
+                 Direction::Down => sample.rate >= self.peak_rate * (1.0 - RATE_MARGIN),
+             };
++            eprintln!("XSFTP_DIAG {{\"kind\":\"trial\",\"t\":{},\"from\":{},\"to\":{},\"up\":{},\"rate_mib\":{},\"reference_mib\":{},\"peak_mib\":{},\"margin\":{},\"accept\":{}}}",now.duration_since(self.started).as_secs_f64(),trial.from.limit,self.limit,trial.direction==Direction::Up,sample.rate/1048576.0,trial.from.sample.rate/1048576.0,self.peak_rate/1048576.0,tolerance,accept);
+             if accept {
+                 self.reference = Some(Reference {
+                     limit: self.limit,

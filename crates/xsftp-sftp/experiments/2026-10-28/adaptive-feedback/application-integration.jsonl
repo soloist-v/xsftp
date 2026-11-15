@@ -1,0 +1,7 @@
+{"case":"local_upload_and_open_download","passed":true}
+{"case":"relay_10.168.124.97:22_to_10.168.124.99:22","passed":true}
+{"case":"relay_10.168.124.99:22_to_10.168.124.100:22","passed":true}
+{"case":"same_server_copy_and_rename_move","passed":true}
+{"case":"editor_create_save_read_range_access_and_metadata","passed":true}
+{"case":"directory_tasks_and_empty_files","passed":true}
+{"case":"application_sftp_integration","elapsed_seconds":48.148381018,"passed":true,"scratch_cleaned":true,"servers":3}

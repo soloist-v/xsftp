@@ -1,0 +1,26 @@
+[
+  {
+    "name": "current-fixed64-ssh2M",
+    "engine": "current",
+    "requests": 64,
+    "mode": "fixed",
+    "direction": "download",
+    "ssh_window_kib": 2048
+  },
+  {
+    "name": "current-fixed64-ssh8M",
+    "engine": "current",
+    "requests": 64,
+    "mode": "fixed",
+    "direction": "download",
+    "ssh_window_kib": 8192
+  },
+  {
+    "name": "current-auto16-ssh8M",
+    "engine": "current",
+    "requests": 16,
+    "mode": "adaptive",
+    "direction": "download",
+    "ssh_window_kib": 8192
+  }
+]

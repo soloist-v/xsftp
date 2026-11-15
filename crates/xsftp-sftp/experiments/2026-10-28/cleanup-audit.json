@@ -1,0 +1,27 @@
+[
+  {
+    "host": "10.168.124.97",
+    "directory": "/tmp/xsftp-sftp-bench.CorUR7uN",
+    "removed": true
+  },
+  {
+    "host": "10.168.124.97",
+    "directory": "/tmp/xsftp-sftp-bench.IlqX7fE1",
+    "removed": true
+  },
+  {
+    "host": "10.168.124.97",
+    "directory": "/tmp/xsftp-sftp-bench.nC91EXcK",
+    "removed": true
+  },
+  {
+    "host": "10.168.124.99",
+    "directory": "/tmp/xsftp-sftp-bench.jNFHQH9N",
+    "removed": true
+  },
+  {
+    "host": "10.168.124.100",
+    "directory": "/tmp/xsftp-sftp-bench.OxWsToiG",
+    "removed": true
+  }
+]

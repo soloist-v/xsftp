@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-28",
+  "platform": "Linux-7.2.11-ogc4.1.fc44.x86_64-x86_64-with-glibc2.43",
+  "source_sha256": {
+    "crates/xsftp-sftp/src/control.rs": "40fb3ab2079139ee7f7e422caef7f33fa4ec66f8ac08833b4b531c25dd4faf95",
+    "crates/xsftp-sftp/src/lib.rs": "1657eec2b48cfa33911a2497a97ae2cbdfe83fd68127d902fb850c9a5ed9e61e",
+    "crates/xsftp-sftp/src/connection.rs": "e5153857fef2c2cb84472fcdd6daf15eef7b4d00d3fb7f8b57f49fee6cb26b28",
+    "crates/xsftp-sftp/src/writer.rs": "cf09f49d2a6930ba7a93a87f638fbaf1bf3251f227d520ae619a272a322339ca",
+    "crates/xsftp-sftp/src/reader.rs": "20b7224f75810efd6e39c2c1d2df94bc9246d49220a818baecc40916269c066b",
+    "crates/xsftp-sftp/src/client.rs": "044930d63bdebccdd548e0764b2fbf7c7b0c8a3c0740ed0cf897365d67667ade",
+    "crates/xsftp-sftp/Cargo.toml": "e7c6ececd67f0378280863444fd869b3539e1da5c26ff0c1b2158c68e633c1ff",
+    "Cargo.lock": "da1c35889c03de50f6c13c4f9f5ca6102406ea9d068d9e1e2a9fed66bd778685",
+    "crates/xsftp-sftp/examples/parameter_sweep.rs": "f5f1153bf8377cc1cad1c174415bd0f460ee7bf9483d93a7d87871c327a9a397",
+    "crates/xsftp-sftp/examples/closed_loop.rs": "afb93ab98c48141b40cb00eea43503c3cf8043d2aa998b6a8973352497a18e7e",
+    "crates/xsftp-sftp/tests/support/mod.rs": "47a141579b6e6ad8cf2c617536a564ad94e95069bd27ea80e59aa9c348c09b73",
+    "crates/xsftp-sftp/tests/feedback.rs": "b6cee2084a467bf2f650cea000dd0d6332488b641713186cb0bf1c7727f8a37f",
+    "crates/xsftp-sftp/experiments/run_parameter_lab.py": "de367ce097f4dba6795cb8318ea9929efc16bc8e49cc3b0ecb48640dc01a5fa3",
+    "crates/xsftp-sftp/experiments/analyze_feedback.py": "73b81dffc2c39a0f38e171b340d26143b0c8d92dec343df805d3674cebc43442"
+  },
+  "real_binary_sha256": "089ebeda1d884a8120e48bfc0a7d60e020cf0de5c3f7d81f1b8f5da79a15deeb",
+  "model_binary_sha256": "bbee5eccb939bb7ed05636c9add9b56cf4a1f39d78abafdb6e63bad12fdc55ae",
+  "runtime": "Application-default Tokio multithread runtime (16 reported threads) for real tests; current-thread paused clock for models",
+  "packet_size_note": "Real benchmark calibrates an effective 64 KiB payload for equal parameters; application default remains a 64 KiB framed packet.",
+  "extra_core_strict_clippy": "Broadened check failed on existing lints in unchanged xsftp-core files (19 library errors, 21 including tests); no unrelated cleanup added."
+}

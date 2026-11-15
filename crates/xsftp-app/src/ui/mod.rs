@@ -1,0 +1,23 @@
+mod browser;
+mod columns;
+mod dialogs;
+mod editor;
+mod file_icon;
+mod history;
+mod layout;
+mod layout_drag;
+mod listing_cache;
+mod pointer;
+mod listing;
+mod monitor;
+mod pane_widths;
+mod select;
+mod sessions;
+mod settings;
+mod shell;
+mod state;
+mod tasks;
+mod tab_menu;
+mod terminal;
+
+pub use shell::ShellView;

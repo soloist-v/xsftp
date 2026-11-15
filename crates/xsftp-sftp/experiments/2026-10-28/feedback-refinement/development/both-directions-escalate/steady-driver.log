@@ -1,0 +1,36 @@
+starting r0-0-fixed32-256MiB
+finished r0-0-fixed32-256MiB: upload 18.17 MiB/s, download 9.69 MiB/s
+starting r0-1-refined-256MiB
+finished r0-1-refined-256MiB: upload 17.62 MiB/s, download 9.65 MiB/s
+starting r0-2-fixed32-64MiB
+finished r0-2-fixed32-64MiB: upload 16.82 MiB/s, download 9.23 MiB/s
+starting r0-3-baseline-64MiB
+finished r0-3-baseline-64MiB: upload 15.15 MiB/s, download 8.98 MiB/s
+starting r0-4-refined-64MiB
+finished r0-4-refined-64MiB: upload 15.48 MiB/s, download 9.07 MiB/s
+starting r0-5-baseline-256MiB
+finished r0-5-baseline-256MiB: upload 17.35 MiB/s, download 9.45 MiB/s
+starting r1-0-fixed32-256MiB
+finished r1-0-fixed32-256MiB: upload 18.21 MiB/s, download 9.71 MiB/s
+starting r1-1-fixed32-64MiB
+finished r1-1-fixed32-64MiB: upload 16.80 MiB/s, download 9.18 MiB/s
+starting r1-2-refined-256MiB
+finished r1-2-refined-256MiB: upload 17.02 MiB/s, download 9.63 MiB/s
+starting r1-3-baseline-64MiB
+finished r1-3-baseline-64MiB: upload 15.19 MiB/s, download 8.72 MiB/s
+starting r1-4-refined-64MiB
+finished r1-4-refined-64MiB: upload 15.43 MiB/s, download 9.09 MiB/s
+starting r1-5-baseline-256MiB
+finished r1-5-baseline-256MiB: upload 17.37 MiB/s, download 9.27 MiB/s
+starting r2-0-baseline-64MiB
+finished r2-0-baseline-64MiB: upload 15.16 MiB/s, download 8.95 MiB/s
+starting r2-1-baseline-256MiB
+finished r2-1-baseline-256MiB: upload 17.36 MiB/s, download 9.58 MiB/s
+starting r2-2-refined-64MiB
+finished r2-2-refined-64MiB: upload 15.47 MiB/s, download 9.05 MiB/s
+starting r2-3-refined-256MiB
+finished r2-3-refined-256MiB: upload 17.62 MiB/s, download 9.65 MiB/s
+starting r2-4-fixed32-256MiB
+finished r2-4-fixed32-256MiB: upload 18.21 MiB/s, download 9.68 MiB/s
+starting r2-5-fixed32-64MiB
+finished r2-5-fixed32-64MiB: upload 16.81 MiB/s, download 9.24 MiB/s

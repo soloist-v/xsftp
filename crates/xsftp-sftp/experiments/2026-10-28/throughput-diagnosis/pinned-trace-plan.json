@@ -1,0 +1,14 @@
+[
+  {
+    "name": "trace-pinned16",
+    "engine": "trace",
+    "requests": 16,
+    "mode": "pinned"
+  },
+  {
+    "name": "trace-pinned20",
+    "engine": "trace",
+    "requests": 20,
+    "mode": "pinned"
+  }
+]

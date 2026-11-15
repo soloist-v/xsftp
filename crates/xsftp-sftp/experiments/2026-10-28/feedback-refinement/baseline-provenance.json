@@ -1,0 +1,8 @@
+{
+  "crates/xsftp-sftp/src/control.rs": "40fb3ab2079139ee7f7e422caef7f33fa4ec66f8ac08833b4b531c25dd4faf95",
+  "crates/xsftp-sftp/src/reader.rs": "20b7224f75810efd6e39c2c1d2df94bc9246d49220a818baecc40916269c066b",
+  "crates/xsftp-sftp/src/writer.rs": "cf09f49d2a6930ba7a93a87f638fbaf1bf3251f227d520ae619a272a322339ca",
+  "crates/xsftp-sftp/src/lib.rs": "1657eec2b48cfa33911a2497a97ae2cbdfe83fd68127d902fb850c9a5ed9e61e",
+  "crates/xsftp-core/src/fs/sftp.rs": "59c7e1744e9b3f40424370ccfb22662fe34e77b99761223e4ee070ce9fb15767",
+  "Cargo.lock": "da1c35889c03de50f6c13c4f9f5ca6102406ea9d068d9e1e2a9fed66bd778685"
+}
