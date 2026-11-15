@@ -1,30 +1,87 @@
-# xsftp
+<p align="center">
+  <img src="crates/xsftp-app/assets/icon.png" alt="" width="88" height="88">
+</p>
 
-xsftp 的默认桌面前端使用 zgui。文件浏览器和传输队列使用虚拟列表，标签页保留各自的目录和终端状态。文本编辑器和服务器监控使用可调整大小的原生窗口。编辑器根据文件名识别常见编程语言和配置格式，语法颜色随主题切换。会话、主题、已保存的工作区和传输记录继续使用原来的数据库；也可以通过 `XSFTP_DATA` 指定数据目录。
+<h1 align="center">xsftp</h1>
 
-源码构建要求 `zgui` 和 `xsftp` 放在同一父目录，Cargo 会直接使用本地 `../zgui`，包括该工作区的 `vendor/fontique`。当前 zgui 工作区基于 `80baa3c7`，包含编辑器文字着色接口。编译 Linux 版还需要 C 编译器、`pkg-config`、Fontconfig、xkbcommon 和 SQLite 的开发包。
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-语法定义和解析库的许可见 [LICENSES/syntax-highlighting.txt](LICENSES/syntax-highlighting.txt)。
+<p align="center">A native desktop file transfer client for Linux and Windows.</p>
+<p align="center">Browse local and remote files side by side, queue transfers, and open an SSH terminal in the current remote directory.</p>
 
-## Linux
+![Dark dual-pane workspace with a local project, a remote SFTP directory, and three completed uploads](docs/screenshots/workspace.png)
 
-在配置好的 `fedora-dev` 容器中构建，产物可以直接在 host 运行：
+## Features
+
+- **Saved connections** support SFTP, FTP, and explicit FTPS. SFTP supports password and SSH private key authentication.
+- **Dual-pane browsing** keeps each tab's directory independent. Windows, file browser tabs, and saved connections persist across restarts.
+- **Transfer queue** handles uploads, downloads, and transfers between remote sessions. See progress, speed, and estimated time remaining, and pause, resume, or retry tasks.
+- **Built-in tools** include a local and remote text editor with theme-aware syntax highlighting, an SSH terminal, and a monitor for CPU, memory, disk, and network usage on remote Linux hosts.
+
+## Screenshots
+
+**SSH terminal** · Open a shell in the remote directory next to your local files.
+
+![Local file browser on the left and an SSH terminal listing the uploaded files on the right](docs/screenshots/terminal.png)
+
+**Session manager** · Search saved connections and open a file browser or SSH terminal from the list.
+
+![Session manager in the light theme showing local, SFTP, and FTP sessions](docs/screenshots/sessions.png)
+
+The screenshots use a temporary Linux compatibility build, sample files, and a loopback SFTP server.
+
+## Getting started
+
+1. Open **Sessions (会话) → New session (新建会话)** in the toolbar. Enter the protocol, host, and authentication details.
+2. Choose **Open files (打开文件)** to open the connection in the active pane. Use the other pane for a local directory or a second remote session.
+3. Copy files from the source pane and paste them into the destination directory. The **Transfers (传输)** panel shows task status and progress.
+
+The app stores sessions, themes, saved workspaces, and transfer history in its data directory. Set `XSFTP_DATA` to use a separate directory.
+
+## Building from source
+
+The default frontend expects a local zgui checkout at `../zgui`, including its `vendor/fontique` directory. It requires a checkout based on `80baa3c7` with additional APIs for editor text coloring and resizable pane ordering. The public base revision needs those changes before it can build xsftp. [zgui base revision](https://github.com/zortax/zgui/tree/80baa3c7cb0fbbe1c058f10059e076e41c0a1b9a)
+
+With a recent stable Rust toolchain, generate the lockfile required by the build scripts.
 
 ```bash
-distrobox enter fedora-dev -- ./build-linux.sh
+cargo generate-lockfile
+```
+
+### Linux
+
+Install a C compiler, `pkg-config`, Python 3, `tar`, and the development packages for Fontconfig, xkbcommon, Wayland, and SQLite.
+
+```bash
+./build-linux.sh
 ./target/release/xsftp
 ```
 
-分发包是 `target/xsftp-linux-x86_64-unknown-linux-gnu.tar.gz`。原生版无需 GTK、WebKitGTK 或 `libxdo`；目标系统仍需提供 Fontconfig、xkbcommon、SQLite，以及 zgui 所需的图形驱动。Linux 下有 Wayland 连接时优先使用 Wayland，必要时可用 `ZGUI_PLATFORM=x11` 启动。
+On x86-64, the script packages the release at `target/xsftp-linux-x86_64-unknown-linux-gnu.tar.gz`. If you already have the `fedora-dev` Distrobox container, you can run `distrobox enter fedora-dev -- ./build-linux.sh`.
 
-## Windows
+The native frontend requires system graphics drivers and runtime libraries. It prefers Wayland when available. To launch on X11 or XWayland, use `env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET ZGUI_PLATFORM=winit ./target/release/xsftp`.
+
+### Windows
+
+Cross-compile from a Linux environment with `cargo-xwin`, Clang, and the LLVM tools installed.
 
 ```bash
-distrobox enter fedora-dev -- ./build-win.sh
+./build-win.sh
 ```
 
-输出为 `target/x86_64-pc-windows-msvc/release/xsftp.exe`，带有程序图标。
+The executable is written to `target/x86_64-pc-windows-msvc/release/xsftp.exe`.
 
-## 旧版前端
+## Project layout
 
-需要与旧界面对照时，可以使用 `cargo run -p xsftp --no-default-features --features legacy`。这个构建仍使用原有的 Dioxus 桌面依赖。请勿让两个前端同时使用同一个数据目录。
+| Directory | Purpose |
+| --- | --- |
+| [`crates/xsftp-app`](crates/xsftp-app) | Native desktop frontend built with zgui |
+| [`crates/xsftp-core`](crates/xsftp-core) | Sessions, filesystem operations, task scheduling, and SQLite storage |
+| [`crates/xsftp-sftp`](crates/xsftp-sftp) | SFTP client and adaptive transfer scheduler |
+| [`crates/dioxus-terminal`](crates/dioxus-terminal) | Terminal state, rendering, and keyboard input |
+
+To run the legacy Dioxus frontend, use `cargo run -p xsftp --no-default-features --features legacy`. When running both frontends at the same time, give each its own `XSFTP_DATA` directory.
+
+## License
+
+The workspace Cargo manifest declares the MIT license. Third-party notices cover [syntax highlighting](LICENSES/syntax-highlighting.txt) and [libxdo in the legacy frontend](LICENSES/libxdo.txt).
