@@ -329,6 +329,7 @@ pub fn ShellView(window_id: String) -> Element {
 
 fn blank_settings() -> Settings {
     Settings {
+        language: "system".into(),
         theme_id: xsftp_core::DEFAULT_THEME_ID.into(),
         concurrent_transfers: 3,
         confirm_delete: true,

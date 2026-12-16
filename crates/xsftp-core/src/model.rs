@@ -302,6 +302,8 @@ pub struct Theme {
 
 #[derive(Clone, Debug)]
 pub struct Settings {
+    /// A BCP 47 language tag, or "system" to follow the desktop's language.
+    pub language: String,
     pub theme_id: String,
     pub concurrent_transfers: u32,
     pub confirm_delete: bool,

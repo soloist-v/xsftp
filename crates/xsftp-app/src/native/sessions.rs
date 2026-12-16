@@ -1,3 +1,4 @@
+use crate::i18n::{tf, tr};
 use xsftp_core::{
     MoveDirection, NewSession, Session, AUTH_PASSWORD, AUTH_PRIVATE_KEY, PROTOCOL_FTP,
     PROTOCOL_SFTP,
@@ -26,6 +27,11 @@ pub fn Sessions() -> impl IntoView {
     let page = RwSignal::new_local(Page::List);
     let search = RwSignal::new_local(String::new());
     let open = app.session_dialog;
+    let pending_terminal = StoredValue::new_local(None::<(u32, Session)>);
+    let terminal = UnsyncCallback::new(move |session: Session| {
+        pending_terminal.set_value(Some((app.focused.get_untracked(), session)));
+        open.set(false);
+    });
     super::track(move || {
         if !open.get() {
             page.set(Page::List);
@@ -36,20 +42,38 @@ pub fn Sessions() -> impl IntoView {
         Dialog(open = open) {
             DialogContent(class = "session-dialog", dismiss_on_outside_press = false) {
                 {move || match page.get() {
-                    Page::List => AnyView::new(view! { SessionList(page = page, filter = search) }),
+                    Page::List => AnyView::new(view! { SessionList(page = page, filter = search, terminal = terminal) }),
                     Page::Add => AnyView::new(view! { SessionForm(page = page) }),
                     Page::Edit(session) => AnyView::new(view! { SessionForm(page = page, session = session) }),
                     Page::Delete(session) => AnyView::new(view! { DeleteSession(page = page, session = session) }),
                 }}
+                OpenPendingTerminal(request = pending_terminal)
             }
         }
     }
 }
 
 #[component]
+fn OpenPendingTerminal(
+    request: StoredValue<Option<(u32, Session)>, LocalStorage>,
+) -> impl IntoView {
+    let app = Workbench::current();
+    on_cleanup_local(move || {
+        if let Some((pane, session)) = request.try_update_value(Option::take).flatten() {
+            // Let the dialog release its focus trap before mounting the terminal.
+            app.scope(async move {
+                tokio::task::yield_now().await;
+                app.open_terminal(pane, &session, session.home_dir.clone(), None);
+            });
+        }
+    });
+}
+
+#[component]
 fn SessionList(
     page: RwSignal<Page, LocalStorage>,
     filter: RwSignal<String, LocalStorage>,
+    terminal: UnsyncCallback<Session>,
 ) -> impl IntoView {
     let app = Workbench::current();
     let matches = Memo::new(move |_| {
@@ -59,46 +83,75 @@ fn SessionList(
                 .iter()
                 .filter(|session| {
                     filter.is_empty()
-                        || format!("{} {}", session.name, session.endpoint())
-                            .to_lowercase()
-                            .contains(&filter)
+                        || format!(
+                            "{} {}",
+                            crate::i18n::session_name(session),
+                            session.endpoint()
+                        )
+                        .to_lowercase()
+                        .contains(&filter)
                 })
                 .map(|session| session.id.clone())
                 .collect::<Vec<_>>()
         })
     });
     let count = Signal::derive_local(move || matches.with(Vec::len));
+    let search_ref = NodeRef::new();
+    spawn_local(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(24)).await;
+        search_ref.focus();
+    });
     view! {
         column(class = "session-page") {
             DialogHeader {
-                DialogTitle { "会话管理" }
-                DialogDescription { "在当前分栏打开文件或终端，常用连接可保存在这里。" }
+                DialogTitle { {tr("Session manager")} }
+                DialogDescription { {tr("Open files or terminals in the current pane. Save frequently used connections here.")} }
             }
             row(class = "session-search") {
-                Input(value = filter, placeholder = "按名称或地址搜索", label = "搜索会话", class = "address")
-                Button(size = ButtonSize::Sm, on:click = move |_| page.set(Page::Add)) { "新建会话" }
+                Input(value = filter, node_ref = search_ref, placeholder = {tr("Search by name or address; Enter opens the first result")}, label = {tr("Search sessions")}, class = "address",
+                    on:key_down = move |event| {
+                        if event.key.as_str() == Some("Enter") {
+                            let first = matches.with_untracked(|ids| ids.first().cloned());
+                            if let Some(session) = first.and_then(|id| app.app.session(&id)) {
+                                app.open_browser(
+                                    app.focused.get_untracked(),
+                                    &session,
+                                    session.home_dir.clone(),
+                                );
+                                app.session_dialog.set(false);
+                                event.prevent_default();
+                            }
+                        }
+                    }
+                )
+                Button(size = ButtonSize::Sm, on:click = move |_| page.set(Page::Add)) { {tr("New session")} }
             }
-            VirtualList(count = count, row_size = 62.0, label = "已保存的会话", class = "session-list",
-                row = move |index: usize| {
-                    let session = move || matches.with(|matches| matches.get(index).and_then(|id| {
-                        app.app.sessions.with(|sessions| sessions.iter().find(|session| &session.id == id).cloned())
-                    }));
-                    view! { {move || session().map(|session| AnyView::new(view! { SessionRow(session = session, page = page) })).unwrap_or_else(|| AnyView::new(()))} }
-                }
-            )
             if move || count.get() == 0 {
-                text(class = "muted") { "没有找到匹配的会话" }
+                text(class = "muted empty-note") { {tr("No matching sessions")} }
+            } else {
+                VirtualList(count = count, row_size = 62.0, label = {tr("Saved sessions")}, class = "session-list",
+                    row = move |index: usize| {
+                        let session = move || matches.with(|matches| matches.get(index).and_then(|id| {
+                            app.app.sessions.with(|sessions| sessions.iter().find(|session| &session.id == id).cloned())
+                        }));
+                        view! { {move || session().map(|session| AnyView::new(view! { SessionRow(session = session, page = page, terminal = terminal) })).unwrap_or_else(|| AnyView::new(()))} }
+                    }
+                )
             }
         }
     }
 }
 
 #[component]
-fn SessionRow(session: Session, page: RwSignal<Page, LocalStorage>) -> impl IntoView {
+fn SessionRow(
+    session: Session,
+    page: RwSignal<Page, LocalStorage>,
+    terminal: UnsyncCallback<Session>,
+) -> impl IntoView {
     let app = Workbench::current();
     let local = session.is_local();
     let ssh = session.protocol == PROTOCOL_SFTP;
-    let name = session.name.clone();
+    let name = crate::i18n::session_name(&session).to_owned();
     let detail = if local {
         session.home_dir.clone()
     } else {
@@ -134,26 +187,23 @@ fn SessionRow(session: Session, page: RwSignal<Page, LocalStorage>) -> impl Into
                 text(class = "session-name") { {name} }
                 text(class = "muted session-endpoint") { {detail} }
             }
-            Button(size = ButtonSize::Sm, variant = ButtonVariant::Outline, on:click = move |_| open_browser()) { "打开文件" }
-            if move || ssh {
+            Button(size = ButtonSize::Sm, variant = ButtonVariant::Outline, on:click = move |_| open_browser()) { {tr("Open files")} }
+            if move || local || ssh {
                 Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost,
-                    on:click = move |_| stored.with_value(|session| {
-                        app.open_terminal(app.focused.get_untracked(), session, session.home_dir.clone(), None);
-                        app.session_dialog.set(false);
-                    })
-                ) { "终端" }
+                    on:click = move |_| terminal.run(stored.get_value())
+                ) { {tr("Terminal")} }
             }
             DropdownMenu {
-                DropdownMenuTrigger(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = "会话操作") {
+                DropdownMenuTrigger(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = {tr("Session actions")}) {
                     Icon(icon = ELLIPSIS, size = IconSize::Sm)
                 }
                 DropdownMenuContent {
-                    MenuItem(on_select = UnsyncCallback::new(move |()| page.set(Page::Edit(stored.get_value())))) { "编辑" }
+                    MenuItem(on_select = UnsyncCallback::new(move |()| page.set(Page::Edit(stored.get_value())))) { {tr("Edit")} }
                     if move || !local {
-                        MenuItem(on_select = UnsyncCallback::new(move |()| step(MoveDirection::Up))) { "上移" }
-                        MenuItem(on_select = UnsyncCallback::new(move |()| step(MoveDirection::Down))) { "下移" }
+                        MenuItem(on_select = UnsyncCallback::new(move |()| step(MoveDirection::Up))) { {tr("Move up")} }
+                        MenuItem(on_select = UnsyncCallback::new(move |()| step(MoveDirection::Down))) { {tr("Move down")} }
                         MenuSeparator()
-                        MenuItem(on_select = UnsyncCallback::new(move |()| page.set(Page::Delete(stored.get_value())))) { "删除会话…" }
+                        MenuItem(on_select = UnsyncCallback::new(move |()| page.set(Page::Delete(stored.get_value())))) { {tr("Delete session…")} }
                     }
                 }
             }
@@ -164,8 +214,8 @@ fn SessionRow(session: Session, page: RwSignal<Page, LocalStorage>) -> impl Into
 #[component]
 fn Back(page: RwSignal<Page, LocalStorage>) -> impl IntoView {
     view! {
-        Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = "返回会话列表",
-            attr:title = "返回会话列表", on:click = move |_| page.set(Page::List)
+        Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = {tr("Back to sessions")},
+            attr:title = {tr("Back to sessions")}, on:click = move |_| page.set(Page::List)
         ) { Icon(icon = ARROW_LEFT, size = IconSize::Sm) }
     }
 }
@@ -249,7 +299,7 @@ fn SessionForm(
             match prt.trim().parse::<u16>() {
                 Ok(port) if port > 0 => Some(port),
                 _ => {
-                    error.set("端口必须在 1–65535 之间".into());
+                    error.set({ tr("Port must be between 1 and 65535") }.into());
                     return;
                 }
             }
@@ -264,7 +314,7 @@ fn SessionForm(
         let protocol = protocol.get_untracked();
         let use_password = protocol == PROTOCOL_FTP || auth.get_untracked() != AUTH_PRIVATE_KEY;
         if !local && use_password && secret_value.is_empty() && !saved {
-            error.set("请输入密码".into());
+            error.set({ tr("Enter a password") }.into());
             return;
         }
         let new = NewSession {
@@ -307,9 +357,9 @@ fn SessionForm(
                 Ok(sessions) => {
                     app.app.sessions.set(sessions);
                     page.set(Page::List);
-                    app.notice("会话已保存");
+                    app.notice(tr("Session saved"));
                 }
-                Err(error_msg) => error.set(error_msg.to_string()),
+                Err(error_msg) => error.set(crate::i18n::message(&error_msg.to_string())),
             }
         });
     };
@@ -318,14 +368,14 @@ fn SessionForm(
         column(class = "session-page") {
             row(class = "dialog-navigation") {
                 Back(page = page)
-                DialogTitle { {if !exists { "新建会话" } else if local { "本地会话" } else { "编辑会话" }} }
+                DialogTitle { {if !exists { tr("New session") } else if local { tr("Local session") } else { tr("Edit session") }} }
             }
             scroll(class = "session-fields") {
                 column(class = "form-stack") {
                     if move || !local {
-                        text(class = "field-label") { "会话名称" }
-                        Input(value = name, label = "会话名称", placeholder = "例如：开发服务器")
-                        text(class = "field-label") { "协议" }
+                        text(class = "field-label") { {tr("Session name")} }
+                        Input(value = name, label = {tr("Session name")}, placeholder = {tr("For example: development server")})
+                        text(class = "field-label") { {tr("Protocol")} }
                         Select(value = protocol) {
                             SelectTrigger(class = "form-select") { SelectValue() }
                             SelectContent {
@@ -335,31 +385,31 @@ fn SessionForm(
                         }
                         row(class = "field-pair") {
                             column(class = "field-grow") {
-                                text(class = "field-label") { "主机" }
-                                Input(value = host, label = "主机", placeholder = "IP 或域名")
+                                text(class = "field-label") { {tr("Host")} }
+                                Input(value = host, label = {tr("Host")}, placeholder = {tr("IP address or hostname")})
                             }
                             column(class = "field-port") {
-                                text(class = "field-label") { "端口" }
-                                Input(value = port, label = "端口",
-                                    placeholder = "默认")
+                                text(class = "field-label") { {tr("Port")} }
+                                Input(value = port, label = {tr("Port")},
+                                    placeholder = {tr("Default")})
                             }
                         }
-                        text(class = "field-label") { "用户名" }
-                        Input(value = user, label = "用户名")
-                        text(class = "field-label") { "身份验证" }
+                        text(class = "field-label") { {tr("Username")} }
+                        Input(value = user, label = {tr("Username")})
+                        text(class = "field-label") { {tr("Authentication")} }
                         Select(value = auth) {
                             SelectTrigger(class = "form-select") { SelectValue() }
                             SelectContent {
-                                SelectItem(value = AUTH_PASSWORD, text = "密码") { "密码" }
+                                SelectItem(value = AUTH_PASSWORD, text = {tr("Password")}) { {tr("Password")} }
                                 if move || !is_ftp() {
-                                    SelectItem(value = AUTH_PRIVATE_KEY, text = "SSH 私钥") { "SSH 私钥" }
+                                    SelectItem(value = AUTH_PRIVATE_KEY, text = {tr("SSH private key")}) { {tr("SSH private key")} }
                                 }
                             }
                         }
                         if move || !is_ftp() && auth.with(|auth| auth == AUTH_PRIVATE_KEY) {
-                            text(class = "field-label") { "私钥路径" }
+                            text(class = "field-label") { {tr("Private key path")} }
                             row(class = "property-path") {
-                                Input(value = key, label = "私钥路径", class = "address")
+                                Input(value = key, label = {tr("Private key path")}, class = "address")
                                 Button(size = ButtonSize::Sm, variant = ButtonVariant::Outline, on:click = move |_| {
                                     spawn_local(async move {
                                         match background(platform::pick_key_file()).await {
@@ -368,38 +418,38 @@ fn SessionForm(
                                             Err(message) => error.set(message),
                                         }
                                     });
-                                }) { "浏览…" }
+                                }) { {tr("Browse…")} }
                             }
                         }
-                        text(class = "field-label") {{move || if auth.with(|auth| auth == AUTH_PRIVATE_KEY) { "私钥口令（可选）" } else { "密码" }}}
-                        Input(value = secret, label = "密码或私钥口令", secure = true,
-                            placeholder = if saved { "留空保留已保存的凭据" } else { "" })
+                        text(class = "field-label") {{move || if auth.with(|auth| auth == AUTH_PRIVATE_KEY) { tr("Key passphrase (optional)") } else { tr("Password") }}}
+                        Input(value = secret, label = {tr("Password or key passphrase")}, secure = true,
+                            placeholder = if saved { tr("Leave blank to keep saved credentials") } else { "" })
                         if move || is_ftp() {
-                            CheckRow(value = passive, label = "被动模式")
-                            CheckRow(value = tls, label = "使用显式 TLS")
+                            CheckRow(value = passive, label = {tr("Passive mode")})
+                            CheckRow(value = tls, label = {tr("Use explicit TLS")})
                         }
                     }
-                    text(class = "field-label") { "起始目录" }
+                    text(class = "field-label") { {tr("Starting directory")} }
                     row(class = "property-path") {
-                        Input(value = home, label = "起始目录", placeholder = "~", class = "address")
+                        Input(value = home, label = {tr("Starting directory")}, placeholder = "~", class = "address")
                         if move || local {
                             Button(size = ButtonSize::Sm, variant = ButtonVariant::Outline, on:click = move |_| {
                                 spawn_local(async move {
-                                    match background(platform::pick_folder("选择本地起始目录")).await {
+                                    match background(platform::pick_folder(tr("Choose local starting directory"))).await {
                                         Ok(Some(path)) => home.set(path.to_string_lossy().into_owned()),
                                         Ok(None) => {},
                                         Err(message) => error.set(message),
                                     }
                                 });
-                            }) { "浏览…" }
+                            }) { {tr("Browse…")} }
                         }
                     }
                 }
             }
             text(class = "error-text") {{move || error.get()}}
             DialogFooter {
-                Button(variant = ButtonVariant::Outline, disabled = busy, on:click = move |_| page.set(Page::List)) { "取消" }
-                Button(disabled = busy, on:click = move |_| submit()) { {move || if busy.get() { "正在保存…" } else { "保存" }} }
+                Button(variant = ButtonVariant::Outline, disabled = busy, on:click = move |_| page.set(Page::List)) { {tr("Cancel")} }
+                Button(disabled = busy, on:click = move |_| submit()) { {move || if busy.get() { tr("Saving changes…") } else { tr("Save") }} }
             }
         }
     }
@@ -412,10 +462,10 @@ fn DeleteSession(page: RwSignal<Page, LocalStorage>, session: Session) -> impl I
     let name = session.name;
     view! {
         column(class = "form-stack") {
-            row(class = "dialog-navigation") { Back(page = page) DialogTitle { "删除会话" } }
-            DialogDescription { {format!("要删除「{name}」及其保存的凭据吗？")} }
+            row(class = "dialog-navigation") { Back(page = page) DialogTitle { {tr("Delete session")} } }
+            DialogDescription { {tf("Delete “{name}” and its saved credentials?", &[("name", name.clone())])} }
             DialogFooter {
-                Button(variant = ButtonVariant::Outline, on:click = move |_| page.set(Page::List)) { "取消" }
+                Button(variant = ButtonVariant::Outline, on:click = move |_| page.set(Page::List)) { {tr("Cancel")} }
                 Button(variant = ButtonVariant::Destructive, on:click = move |_| {
                     let core = app.core();
                     let id = id.get_value();
@@ -425,7 +475,7 @@ fn DeleteSession(page: RwSignal<Page, LocalStorage>, session: Session) -> impl I
                         app.remove_session_tabs(&removed);
                         page.try_set(Page::List);
                     });
-                }) { "删除" }
+                }) { {tr("Delete")} }
             }
         }
     }

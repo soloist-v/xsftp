@@ -7,7 +7,7 @@
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center">A native desktop file transfer client for Linux and Windows.</p>
-<p align="center">Browse local and remote files side by side, queue transfers, and open an SSH terminal in the current remote directory.</p>
+<p align="center">Browse local and remote files side by side, queue transfers, and open a local or SSH terminal in the current directory.</p>
 
 ![Dark dual-pane workspace with a local project, a remote SFTP directory, and three completed uploads](docs/screenshots/workspace.png)
 
@@ -16,7 +16,7 @@
 - **Saved connections** support SFTP, FTP, and explicit FTPS. SFTP supports password and SSH private key authentication.
 - **Dual-pane browsing** keeps each tab's directory independent. Windows, file browser tabs, and saved connections persist across restarts.
 - **Transfer queue** handles uploads, downloads, and transfers between remote sessions. See progress, speed, and estimated time remaining, and pause, resume, or retry tasks.
-- **Built-in tools** include a local and remote text editor with theme-aware syntax highlighting, an SSH terminal, and a monitor for CPU, memory, disk, and network usage on remote Linux hosts.
+- **Built-in tools** include a local and remote text editor with line numbers, theme-aware syntax highlighting, and a separate window for each file. Select multiple files and choose **Edit text** to open them together; reopening a file focuses its existing editor. Local and SSH terminals and a monitor for CPU, memory, disk, and network usage on remote Linux hosts are also included. Local terminals use your shell on Unix and PowerShell with ConPTY on Windows.
 
 ## Screenshots
 
@@ -38,38 +38,39 @@ The screenshots use a temporary Linux compatibility build, sample files, and a l
 
 The app stores sessions, themes, saved workspaces, and transfer history in its data directory. Set `XSFTP_DATA` to use a separate directory.
 
+The interface supports **简体中文, English, 日本語, 한국어, Français, and Español**. Choose a language in **Settings → Language**, save, and restart xsftp to apply it. The default follows your system language, with English as the fallback. File names, custom session/theme names, and terminal output keep their original content.
+
 ## Building from source
 
-The default frontend expects a local zgui checkout at `../zgui`, including its `vendor/fontique` directory. It requires a checkout based on `80baa3c7` with additional APIs for editor text coloring and resizable pane ordering. The public base revision needs those changes before it can build xsftp. [zgui base revision](https://github.com/zortax/zgui/tree/80baa3c7cb0fbbe1c058f10059e076e41c0a1b9a)
-
-With a recent stable Rust toolchain, generate the lockfile required by the build scripts.
-
-```bash
-cargo generate-lockfile
-```
+Install a recent stable Rust toolchain and run the build commands from the xsftp repository root. Cargo uses the included `Cargo.lock` and fetches the desktop frontend and vendored `fontique` from the pinned zgui fork. [zgui fork](https://github.com/soloist-v/zgui)
 
 ### Linux
 
 Install a C compiler, `pkg-config`, Python 3, `tar`, and the development packages for Fontconfig, xkbcommon, Wayland, and SQLite.
 
 ```bash
-./build-linux.sh
-./target/release/xsftp
+cargo xtask build --target linux
+./dist/linux/install.sh
+~/.local/bin/xsftp
 ```
 
-On x86-64, the script packages the release at `target/xsftp-linux-x86_64-unknown-linux-gnu.tar.gz`. If you already have the `fedora-dev` Distrobox container, you can run `distrobox enter fedora-dev -- ./build-linux.sh`.
+On x86-64, the release archive is `dist/linux/xsftp-linux-x86_64-unknown-linux-gnu.tar.gz`. The default target is Linux, so you can also run `cargo xtask build` or `distrobox enter fedora-dev -- cargo xtask build`.
 
-The native frontend requires system graphics drivers and runtime libraries. It prefers Wayland when available. To launch on X11 or XWayland, use `env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET ZGUI_PLATFORM=winit ./target/release/xsftp`.
+Run `./install.sh` from an extracted release to install it for your user. The installer places the binary in `~/.local/bin`, registers the application menu entry and taskbar icon, and respects `XDG_DATA_HOME` for desktop resources. Run it again after updating. Python 3 is required by the installer.
+
+The native frontend requires system graphics drivers and runtime libraries. It prefers Wayland when available. To launch on X11 or XWayland, use `env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET ZGUI_PLATFORM=winit ./dist/linux/xsftp`.
 
 ### Windows
 
 Cross-compile from a Linux environment with `cargo-xwin`, Clang, and the LLVM tools installed.
 
 ```bash
-./build-win.sh
+cargo xtask build --target windows
 ```
 
-The executable is written to `target/x86_64-pc-windows-msvc/release/xsftp.exe`.
+The executable is written to `dist/windows/xsftp.exe`.
+
+With both sets of build dependencies installed, run `cargo xtask build --target all` to build both releases and populate `dist/linux/` and `dist/windows/`.
 
 ## Project layout
 

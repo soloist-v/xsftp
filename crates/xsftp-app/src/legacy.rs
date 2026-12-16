@@ -13,6 +13,9 @@ pub(crate) fn run() {
             std::process::exit(1);
         }
     };
+    if let Ok(settings) = runtime::runtime().block_on(services.settings()) {
+        crate::i18n::initialize(&settings.language);
+    }
     runtime::install_core(services);
     let windows = runtime::runtime()
         .block_on(runtime::core().windows())

@@ -43,11 +43,11 @@ pub fn open_with(program: &Path, file: &Path) -> Result<(), String> {
 }
 
 pub async fn pick_program() -> Picked {
-    pick_file("选择打开工具").await
+    pick_file(crate::i18n::tr("Choose application")).await
 }
 
 pub async fn pick_key_file() -> Picked {
-    pick_file("选择私钥文件").await
+    pick_file(crate::i18n::tr("Choose private key")).await
 }
 
 pub async fn pick_folder(title: &str) -> Picked {
@@ -131,7 +131,7 @@ mod windows_shell {
         if code > LAST_ERROR_CODE {
             Ok(())
         } else {
-            Err(format!("无法打开 {}（系统错误码 {code}）", path.display()))
+            Err(crate::i18n::tf("Unable to open {path} (system error {code})", &[("path", path.display().to_string()), ("code", code.to_string())]))
         }
     }
 }
@@ -232,7 +232,7 @@ mod linux {
             let output = Command::new(program)
                 .args(&args)
                 .output()
-                .map_err(|err| format!("无法启动 {program}：{err}"))?;
+                .map_err(|err| crate::i18n::tf("Unable to launch {program}: {error}", &[("program", program.to_string()), ("error", err.to_string())]))?;
             Ok(parse_tool_output(output.status.success(), &output.stdout))
         })
         .await
@@ -306,7 +306,7 @@ mod linux {
 
         #[test]
         fn saving_requests_a_save_dialog_and_overwrite_confirmation() {
-            let args = zenity_args(Kind::Save, "导出终端内容");
+            let args = zenity_args(Kind::Save, crate::i18n::tr("Export terminal contents"));
             assert!(args.iter().any(|arg| arg == "--save"));
             assert!(args.iter().any(|arg| arg == "--confirm-overwrite"));
             assert!(!args.iter().any(|arg| arg == "--directory"));

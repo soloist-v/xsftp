@@ -10,11 +10,12 @@ use crate::runtime::core;
 pub fn SettingsTab() -> Element {
     let mut shell = use_context::<Shell>();
     let initial = shell.settings.read().clone();
+    let mut language = use_signal(|| initial.language.clone());
     let mut concurrent = use_signal(|| initial.concurrent_transfers.to_string());
     let mut confirm_delete = use_signal(|| initial.confirm_delete);
     let mut auto_resume = use_signal(|| initial.auto_resume);
     let mut cleanup = use_signal(|| initial.temp_cleanup_days.to_string());
-    let mut theme_name = use_signal(|| "自定义".to_string());
+    let mut theme_name = use_signal(|| crate::i18n::tr("Custom").to_string());
     let mut tokens = use_signal(|| shell.theme.read().clone());
     let themes = shell.themes.read().clone();
     // The theme in use lives in `shell.settings` only: the menu and this page both
@@ -36,10 +37,19 @@ pub fn SettingsTab() -> Element {
         div { class: "panel",
             div { class: "form",
                 h2 { {t("tab.settings")} }
+                label { {crate::i18n::tr("Language")}
+                    Select {
+                        value: language(),
+                        choices: std::iter::once(Choice { value: "system".into(), label: crate::i18n::tr("Follow system").into() })
+                            .chain(crate::i18n::Language::ALL.into_iter().map(|language| Choice { value: language.code().into(), label: language.native_name().into() })).collect::<Vec<_>>(),
+                        on_change: move |value| language.set(value),
+                    }
+                }
+                p { class: "muted", {crate::i18n::tr("Restart xsftp to apply the language change.")} }
                 label { {t("settings.theme")}
                     Select {
                         value: current_theme.clone(),
-                        choices: themes.iter().map(|theme| Choice { value: theme.id.clone(), label: theme.name.clone() }).collect::<Vec<_>>(),
+                        choices: themes.iter().map(|theme| Choice { value: theme.id.clone(), label: crate::i18n::theme_name(theme).to_owned() }).collect::<Vec<_>>(),
                         on_change: move |id: String| {
                             let themes = shell.themes.read().clone();
                             if let Some(theme) = themes.into_iter().find(|theme| theme.id == id) {
@@ -53,8 +63,8 @@ pub fn SettingsTab() -> Element {
                         },
                     }
                 }
-                label { "背景" input { r#type: "color", value: "{tokens.read().bg}", oninput: move |event| patch_token(shell, &mut tokens, |token| token.bg = event.value()) } }
-                label { "强调色" input { r#type: "color", value: "{tokens.read().accent}", oninput: move |event| patch_token(shell, &mut tokens, |token| token.accent = event.value()) } }
+                label { {crate::i18n::tr("Background")} input { r#type: "color", value: "{tokens.read().bg}", oninput: move |event| patch_token(shell, &mut tokens, |token| token.bg = event.value()) } }
+                label { {crate::i18n::tr("Accent color")} input { r#type: "color", value: "{tokens.read().accent}", oninput: move |event| patch_token(shell, &mut tokens, |token| token.accent = event.value()) } }
                 label { {t("settings.theme_name")} input { value: "{theme_name}", oninput: move |event| theme_name.set(event.value()) } }
                 button {
                     onclick: move |_| {
@@ -89,6 +99,7 @@ pub fn SettingsTab() -> Element {
                     class: "primary",
                     onclick: move |_| {
                         let settings = Settings {
+                            language: language(),
                             theme_id: shell.settings.peek().theme_id.clone(),
                             concurrent_transfers: concurrent().parse().unwrap_or(3).max(1),
                             confirm_delete: confirm_delete(),

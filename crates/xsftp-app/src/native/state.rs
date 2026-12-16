@@ -1,3 +1,4 @@
+use crate::i18n::{tf, tr};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -23,6 +24,9 @@ pub struct AppState {
     pub sessions: RwSignal<Vec<Session>, LocalStorage>,
     pub settings: RwSignal<Settings, LocalStorage>,
     pub themes: RwSignal<Vec<Theme>, LocalStorage>,
+    pub editors: StoredValue<BTreeMap<EditRequest, WindowHandle>, LocalStorage>,
+    open_windows: StoredValue<BTreeSet<String>, LocalStorage>,
+    exiting: StoredValue<bool, LocalStorage>,
 }
 
 impl AppState {
@@ -37,6 +41,9 @@ impl AppState {
             sessions: RwSignal::new_local(sessions),
             settings: RwSignal::new_local(settings),
             themes: RwSignal::new_local(themes),
+            editors: StoredValue::new_local(BTreeMap::new()),
+            open_windows: StoredValue::new_local(BTreeSet::new()),
+            exiting: StoredValue::new_local(false),
         }
     }
 
@@ -48,6 +55,34 @@ impl AppState {
         self.sessions
             .with_untracked(|sessions| sessions.iter().find(|session| session.id == id).cloned())
     }
+
+    pub fn mark_exiting(self) {
+        self.exiting.set_value(true);
+    }
+
+    pub fn track_window(self, id: &str) {
+        self.open_windows.update_value(|open| {
+            open.insert(id.to_owned());
+        });
+    }
+
+    /// Removes `id` from tracked open windows and returns `true` when the closed
+    /// window should be deleted from storage (i.e. other windows remain open and
+    /// the application itself is not exiting).
+    pub fn untrack_window(self, id: &str) -> bool {
+        let exiting = self.exiting.get_value();
+        self.open_windows
+            .try_update_value(|open| should_delete_closed_window(open, id, exiting))
+            .unwrap_or(false)
+    }
+}
+
+fn should_delete_closed_window(
+    open_windows: &mut BTreeSet<String>,
+    id: &str,
+    exiting: bool,
+) -> bool {
+    open_windows.remove(id) && !exiting && !open_windows.is_empty()
 }
 
 #[derive(Clone)]
@@ -94,13 +129,68 @@ impl Tab {
             sessions
                 .iter()
                 .find(|session| session.id == self.session)
-                .map(|session| session.name.clone())
-                .unwrap_or_else(|| "本地".into())
+                .map(|session| crate::i18n::session_name(session).to_owned())
+                .unwrap_or_else(|| { tr("Local") }.into())
         });
         if self.kind == TAB_TERMINAL {
-            format!("终端 · {name}")
+            tf("Terminal · {name}", &[("name", name)])
         } else {
             name
+        }
+    }
+
+    pub fn display_title(&self, workbench: Workbench) -> String {
+        let base = self.title(workbench.app);
+        if self.kind != TAB_BROWSER {
+            return base;
+        }
+        let duplicates = workbench.tabs.with(|tabs| {
+            tabs.iter()
+                .filter(|other| other.kind == TAB_BROWSER && other.session == self.session)
+                .count()
+                > 1
+        });
+        if !duplicates {
+            return base;
+        }
+        let protocol = workbench
+            .app
+            .session(&self.session)
+            .map(|session| session.protocol)
+            .unwrap_or_else(|| xsftp_core::PROTOCOL_LOCAL.into());
+        let path = self.path.get();
+        let leaf = xsftp_core::paths::file_name(&protocol, &path);
+        if leaf.is_empty() || leaf == "~" {
+            base
+        } else {
+            format!("{base} · {leaf}")
+        }
+    }
+
+    pub fn tooltip(&self, app: AppState) -> String {
+        let session = app.session(&self.session);
+        let name = session
+            .as_ref()
+            .map(|session| crate::i18n::session_name(session).to_owned())
+            .unwrap_or_else(|| { tr("Local") }.into());
+        let endpoint = session
+            .as_ref()
+            .filter(|session| !session.is_local())
+            .map(|session| session.endpoint());
+        let path = self.path.get();
+        if self.kind == TAB_TERMINAL {
+            match endpoint {
+                Some(endpoint) => tf(
+                    "Terminal · {name} ({endpoint})",
+                    &[("name", name), ("endpoint", endpoint)],
+                ),
+                None => tf("Terminal · {name}", &[("name", name)]),
+            }
+        } else {
+            match endpoint {
+                Some(endpoint) => format!("{name} ({endpoint}) · {path}"),
+                None => format!("{name} · {path}"),
+            }
         }
     }
 }
@@ -161,7 +251,8 @@ pub struct Workbench {
     pub collapsed: RwSignal<BTreeSet<u32>, LocalStorage>,
     pub session_dialog: RwSignal<bool, LocalStorage>,
     pub command: RwSignal<Option<FileDialog>, LocalStorage>,
-    pub edit: RwSignal<Option<EditRequest>, LocalStorage>,
+    pub monitors: RwSignal<Vec<Session>, LocalStorage>,
+    pub front_monitor: RwSignal<Option<String>, LocalStorage>,
     pub tasks: RwSignal<Arc<[TaskView]>, LocalStorage>,
     pub prompt: RwSignal<Option<xsftp_core::Prompt>, LocalStorage>,
     pub revision: RwSignal<u64>,
@@ -246,7 +337,8 @@ impl Workbench {
             collapsed: RwSignal::new_local(BTreeSet::new()),
             session_dialog: RwSignal::new_local(false),
             command: RwSignal::new_local(None),
-            edit: RwSignal::new_local(None),
+            monitors: RwSignal::new_local(Vec::new()),
+            front_monitor: RwSignal::new_local(None),
             tasks: RwSignal::new_local(core.engine.subscribe().borrow().clone()),
             prompt: RwSignal::new_local(core.prompt()),
             revision: RwSignal::new(0),
@@ -297,6 +389,7 @@ impl Workbench {
     }
 
     pub fn error(self, message: impl Into<String>) {
+        let message = crate::i18n::message(&message.into());
         self.toasts.push(
             Toast::new(message)
                 .kind(ToastKind::Error)
@@ -344,8 +437,8 @@ impl Workbench {
         path: String,
         startup: Option<String>,
     ) {
-        if session.protocol != xsftp_core::PROTOCOL_SFTP {
-            self.error("只有 SFTP（SSH）会话可以打开终端");
+        if !session.is_local() && session.protocol != xsftp_core::PROTOCOL_SFTP {
+            self.error(tr("Terminals support local and SFTP (SSH) sessions only"));
             return;
         }
         let mut tab = Tab::new(TAB_TERMINAL, pane, &session.id, path.clone());
@@ -406,6 +499,17 @@ impl Workbench {
         for (pane, id) in ids {
             self.close_tab(pane, &id);
         }
+        self.monitors
+            .update(|list| list.retain(|item| item.id != session));
+        if self
+            .front_monitor
+            .with_untracked(|front| front.as_deref() == Some(session))
+        {
+            let next = self
+                .monitors
+                .with_untracked(|list| list.last().map(|item| item.id.clone()));
+            self.front_monitor.set(next);
+        }
     }
 
     pub fn duplicate(self, tab: &Tab) {
@@ -437,6 +541,58 @@ impl Workbench {
         self.focused.set(moved.destination);
         self.tabs.set(tabs);
         self.persist();
+    }
+
+    pub fn move_tab_to(self, id: &str, destination: u32, before: Option<&str>) {
+        let mut tabs = self.tabs.get_untracked();
+        let mut active = self.active.get_untracked();
+        let Some(moved) = move_tab_to(&mut tabs, &mut active, id, destination, before) else {
+            return;
+        };
+
+        self.collapsed.update(|collapsed| {
+            collapsed.remove(&moved.destination);
+            if moved.source_empty {
+                collapsed.remove(&moved.source);
+            }
+        });
+        self.active.set(active);
+        self.focused.set(moved.destination);
+        self.tabs.set(tabs);
+        self.persist();
+    }
+
+    pub fn split_pane(self, pane: u32) {
+        let pane_tabs = self.tabs.with_untracked(|tabs| {
+            tabs.iter()
+                .filter(|tab| tab.pane == pane)
+                .cloned()
+                .collect::<Vec<_>>()
+        });
+        let active_id = self
+            .active
+            .with_untracked(|active| active.get(&pane).cloned());
+        let selected = active_id
+            .as_deref()
+            .and_then(|id| pane_tabs.iter().find(|tab| tab.id == id))
+            .or_else(|| pane_tabs.first())
+            .cloned();
+        let Some(selected) = selected else {
+            return;
+        };
+        if pane_tabs.len() > 1 {
+            self.move_to_new_pane(&selected.id);
+            return;
+        }
+        let Some(session) = self.app.session(&selected.session) else {
+            return;
+        };
+        let destination = self
+            .tabs
+            .with_untracked(|tabs| tabs.iter().map(|tab| tab.pane).max())
+            .and_then(|max| max.checked_add(1))
+            .unwrap_or(pane.saturating_add(1));
+        self.open_browser(destination, &session, selected.path.get_untracked());
     }
 
     pub fn persist(self) {
@@ -618,6 +774,91 @@ fn move_tab_to_new_pane(
     })
 }
 
+fn move_tab_to(
+    tabs: &mut Vec<Tab>,
+    active: &mut BTreeMap<u32, String>,
+    id: &str,
+    destination: u32,
+    before: Option<&str>,
+) -> Option<PaneMove> {
+    if before == Some(id) {
+        return None;
+    }
+    let at = tabs.iter().position(|tab| tab.id == id)?;
+    let source = tabs[at].pane;
+    let valid_dest = match before {
+        Some(target) => tabs
+            .iter()
+            .any(|tab| tab.id == target && tab.pane == destination),
+        None => tabs.iter().any(|tab| tab.pane == destination),
+    };
+    if !valid_dest {
+        return None;
+    }
+
+    if source == destination {
+        let pane_order: Vec<&str> = tabs
+            .iter()
+            .filter(|tab| tab.pane == source)
+            .map(|tab| tab.id.as_str())
+            .collect();
+        let current = pane_order.iter().position(|&candidate| candidate == id)?;
+        let no_change = match before {
+            Some(target) => pane_order.get(current + 1) == Some(&target),
+            None => current + 1 == pane_order.len(),
+        };
+        if no_change {
+            return None;
+        }
+        let tab = tabs.remove(at);
+        let insert_at = match before {
+            Some(target) => tabs.iter().position(|tab| tab.id == target)?,
+            None => tabs
+                .iter()
+                .rposition(|tab| tab.pane == destination)
+                .map_or(tabs.len(), |last| last + 1),
+        };
+        tabs.insert(insert_at, tab);
+        active.insert(destination, id.into());
+        return Some(PaneMove {
+            source,
+            destination,
+            source_empty: false,
+        });
+    }
+
+    let replacement = tabs[at + 1..]
+        .iter()
+        .chain(tabs[..at].iter().rev())
+        .find(|tab| tab.pane == source)
+        .map(|tab| tab.id.clone());
+    let mut tab = tabs.remove(at);
+    tab.pane = destination;
+    let insert_at = match before {
+        Some(target) => tabs.iter().position(|tab| tab.id == target)?,
+        None => tabs
+            .iter()
+            .rposition(|tab| tab.pane == destination)
+            .map_or(tabs.len(), |last| last + 1),
+    };
+    tabs.insert(insert_at, tab);
+    match &replacement {
+        None => {
+            active.remove(&source);
+        }
+        Some(next_id) if active.get(&source).is_none_or(|current| current == id) => {
+            active.insert(source, next_id.clone());
+        }
+        _ => {}
+    }
+    active.insert(destination, id.into());
+    Some(PaneMove {
+        source,
+        destination,
+        source_empty: replacement.is_none(),
+    })
+}
+
 // Receivers may skip an intermediate snapshot, so a task seen for the first time as
 // completed still invalidates a directory listing.
 fn completed_since(previous: &[TaskView], now: &[TaskView]) -> bool {
@@ -713,6 +954,66 @@ mod tests {
         assert_eq!(tabs[0].pane, 1);
     }
 
+    #[test]
+    fn move_tab_to_reorders_within_a_pane_and_ignores_no_ops() {
+        let a = Tab::new(TAB_BROWSER, 0, LOCAL_SESSION_ID, "/a".into());
+        let b = Tab::new(TAB_BROWSER, 0, LOCAL_SESSION_ID, "/b".into());
+        let c = Tab::new(TAB_TERMINAL, 0, "remote", "/c".into());
+        let mut active = BTreeMap::from([(0, a.id.clone())]);
+        let mut tabs = vec![a.clone(), b.clone(), c.clone()];
+
+        // Already before `b` and `c` already at end: no-op.
+        assert_eq!(
+            move_tab_to(&mut tabs, &mut active, &a.id, 0, Some(&b.id)),
+            None
+        );
+        assert_eq!(move_tab_to(&mut tabs, &mut active, &c.id, 0, None), None);
+
+        // Move `a` to the end of pane 0.
+        assert_eq!(
+            move_tab_to(&mut tabs, &mut active, &a.id, 0, None),
+            Some(PaneMove {
+                source: 0,
+                destination: 0,
+                source_empty: false,
+            })
+        );
+        let ids: Vec<_> = tabs.iter().map(|tab| tab.id.as_str()).collect();
+        assert_eq!(ids, vec![b.id.as_str(), c.id.as_str(), a.id.as_str()]);
+
+        // Move `a` back before `c`.
+        assert!(move_tab_to(&mut tabs, &mut active, &a.id, 0, Some(&c.id)).is_some());
+        let ids: Vec<_> = tabs.iter().map(|tab| tab.id.as_str()).collect();
+        assert_eq!(ids, vec![b.id.as_str(), a.id.as_str(), c.id.as_str()]);
+        assert_eq!(active.get(&0).map(String::as_str), Some(a.id.as_str()));
+    }
+
+    #[test]
+    fn move_tab_to_moves_across_panes_at_exact_slot_and_cleans_empty_source() {
+        let a = Tab::new(TAB_BROWSER, 0, LOCAL_SESSION_ID, "/a".into());
+        let b = Tab::new(TAB_BROWSER, 1, "remote", "/b".into());
+        let c = Tab::new(TAB_TERMINAL, 1, "remote", "/c".into());
+        let mut active = BTreeMap::from([(0, a.id.clone()), (1, b.id.clone())]);
+        let mut tabs = vec![a.clone(), b.clone(), c.clone()];
+
+        // Move `a` from pane 0 into pane 1 right before `c`; pane 0 becomes empty.
+        assert_eq!(
+            move_tab_to(&mut tabs, &mut active, &a.id, 1, Some(&c.id)),
+            Some(PaneMove {
+                source: 0,
+                destination: 1,
+                source_empty: true,
+            })
+        );
+        let pane1: Vec<_> = tabs
+            .iter()
+            .filter(|tab| tab.pane == 1)
+            .map(|tab| tab.id.as_str())
+            .collect();
+        assert_eq!(pane1, vec![b.id.as_str(), a.id.as_str(), c.id.as_str()]);
+        assert_eq!(active, BTreeMap::from([(1, a.id)]));
+    }
+
     fn task(id: &str, status: &str) -> TaskView {
         TaskView {
             id: id.into(),
@@ -741,5 +1042,18 @@ mod tests {
         assert!(completed_since(&old, &updated));
         assert!(!completed_since(&updated, &updated));
         assert!(!completed_since(&old, &[task("second", TASK_FAILED)]));
+    }
+
+    #[test]
+    fn closing_extra_window_deletes_it_while_last_window_or_app_exit_keeps_it() {
+        let mut open = BTreeSet::from(["win-1".to_string(), "win-2".to_string()]);
+        // Closing one of two open windows removes it from storage.
+        assert!(should_delete_closed_window(&mut open, "win-1", false));
+        // Closing the final remaining window preserves it for the next launch.
+        assert!(!should_delete_closed_window(&mut open, "win-2", false));
+
+        // Closing during full app exit keeps windows intact.
+        let mut open = BTreeSet::from(["win-1".to_string(), "win-2".to_string()]);
+        assert!(!should_delete_closed_window(&mut open, "win-1", true));
     }
 }

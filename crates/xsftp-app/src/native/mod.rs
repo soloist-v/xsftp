@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 mod browser;
 mod dialogs;
 mod editor;
@@ -27,11 +28,12 @@ use state::AppState;
 use workspace::WorkspaceProps;
 
 const STYLE: &str = include_str!("workspace.css");
+const WORKSPACE_TITLE_BUTTONS: TitleButtons = TitleButtons::new(12.0, 42.0);
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let runtime = crate::runtime::runtime();
     let _backend = zgui::tokio::install_handle(runtime.handle().clone())?;
-    let (core, models, sessions, settings, themes) = runtime.block_on(async {
+    let (core, first, sessions, settings, themes) = runtime.block_on(async {
         let core = Core::start(crate::data_dir()).await?;
         let (models, sessions, settings, themes) = tokio::try_join!(
             core.windows(),
@@ -39,36 +41,42 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             core.settings(),
             core.themes()
         )?;
-        Ok::<_, xsftp_core::Error>((core, models, sessions, settings, themes))
+        let mut models = models.into_iter();
+        let first = models
+            .next()
+            .ok_or_else(|| xsftp_core::Error::message(tr("No workspace available")))?;
+        for extra in models {
+            if let Err(error) = core.delete_window(&extra.id).await {
+                tracing::warn!(%error, window_id = %extra.id, "could not prune extra window");
+            }
+        }
+        Ok::<_, xsftp_core::Error>((core, first, sessions, settings, themes))
     })?;
-    let mut models = models.into_iter();
-    let first = models
-        .next()
-        .ok_or_else(|| xsftp_core::Error::message("没有可用的工作区"))?;
-    let remaining = StoredWindows(models.collect());
+    crate::i18n::initialize(&settings.language);
     let (width, height) = window_size(&first);
     let app = app()
         .with_application_id("dev.xsftp")
         .with_title("xsftp")
         .with_size(width, height)
         .with_min_size(768.0, 460.0)
+        .with_decorations(Decorations::NoTitleBar)
+        .with_title_buttons(WORKSPACE_TITLE_BUTTONS)
         .with_icon(icon())
         .with_stylesheet(STYLE)
         .with_context(move || {
-            provide_local_context(AppState::new(core, sessions, settings, themes));
-            provide_local_context(RwSignal::new_local(remaining));
+            let state = AppState::new(core, sessions, settings, themes);
+            let exit = zgui::desktop::on_exit(move || state.mark_exiting());
+            on_cleanup_local(move || drop(exit));
+            provide_local_context(state);
         });
     let app = if let (Some(x), Some(y)) = (first.pos_x, first.pos_y) {
         app.with_position(x as f32, y as f32)
     } else {
         app
     };
-    app.run(move || view! { Desktop(model = first.clone(), restore = true) })?;
+    app.run(move || view! { Desktop(model = first.clone()) })?;
     Ok(())
 }
-
-#[derive(Clone)]
-struct StoredWindows(Vec<WindowModel>);
 
 fn icon() -> WindowIcon {
     WindowIcon::from_rgba(
@@ -91,6 +99,8 @@ fn open_window(windows: &Windows, model: WindowModel) {
     let options = WindowOptions::new("xsftp")
         .with_size(width, height)
         .with_min_size(768.0, 460.0)
+        .with_decorations(Decorations::NoTitleBar)
+        .with_title_buttons(WORKSPACE_TITLE_BUTTONS)
         .with_icon(icon())
         .with_stylesheet(STYLE);
     let options = if let (Some(x), Some(y)) = (model.pos_x, model.pos_y) {
@@ -102,22 +112,24 @@ fn open_window(windows: &Windows, model: WindowModel) {
 }
 
 #[component]
-fn Desktop(model: WindowModel, #[prop(default = false)] restore: bool) -> impl IntoView {
-    let windows = use_windows();
-    if restore {
-        if let Some(pending) = use_local_context::<RwSignal<StoredWindows, LocalStorage>>() {
-            let remaining = pending
-                .try_update(|pending| std::mem::take(&mut pending.0))
-                .unwrap_or_default();
-            for model in remaining {
-                open_window(&windows, model);
-            }
+fn Desktop(model: WindowModel) -> impl IntoView {
+    let app = AppState::current();
+    let window_id = model.id.clone();
+    app.track_window(&window_id);
+    on_cleanup_local(move || {
+        if app.untrack_window(&window_id) {
+            let core = shared_core(app);
+            crate::runtime::runtime().spawn(async move {
+                if let Err(error) = core.delete_window(&window_id).await {
+                    tracing::warn!(%error, %window_id, "could not delete closed window");
+                }
+            });
         }
-    }
+    });
 
     view! {
         Appearance {
-            Toaster(corner = ToastCorner::BottomRight, label = "通知", dismiss_label = "关闭") {
+            Toaster(corner = ToastCorner::BottomRight, label = {tr("Notifications")}, dismiss_label = {tr("Close")}) {
                 Workspace(model = model)
             }
         }

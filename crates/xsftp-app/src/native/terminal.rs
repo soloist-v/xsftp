@@ -1,4 +1,9 @@
-use std::{cell::Cell, sync::Arc, time::Duration};
+use crate::i18n::tr;
+use std::{
+    cell::Cell,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use dioxus_terminal::{
     encode_key, indexed_color, Found, Input as TermKey, KeyPress, Run, ScrollState, Snapshot,
@@ -17,6 +22,8 @@ use crate::platform;
 const LINE: f32 = 19.0;
 const PADDING: f32 = 9.0;
 const CELL_PROBE_COLUMNS: u32 = 64;
+const MULTI_CLICK_TIME: Duration = Duration::from_millis(450);
+const MULTI_CLICK_DISTANCE: f32 = 6.0;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Connection {
@@ -28,9 +35,9 @@ pub(super) enum Connection {
 impl Connection {
     pub(super) fn label(&self) -> &'static str {
         match self {
-            Self::Connecting => "正在连接",
-            Self::Connected => "已连接",
-            Self::Closed => "已断开",
+            Self::Connecting => tr("Connecting"),
+            Self::Connected => tr("Connected"),
+            Self::Closed => tr("Disconnected"),
         }
     }
 
@@ -66,6 +73,10 @@ pub fn start(
     path: String,
     startup: Option<String>,
 ) -> Arc<TerminalSession> {
+    let local = app
+        .app
+        .session(&id)
+        .is_some_and(|session| session.is_local());
     let (link, mut backend) = TerminalLink::pair(24, 80);
     let connection = ArcRwSignal::new(Connection::Connecting);
     let (retry, mut retries) = mpsc::unbounded_channel();
@@ -110,19 +121,22 @@ pub fn start(
                                         None => return,
                                     };
                                     if channel.input.send(input).is_err() {
-                                        break "连接已断开".to_string();
+                                        break {tr("Connection lost")}.to_string();
                                     }
                                 }
                                 event = channel.events.recv() => match event {
                                     Some(TermEvent::Data(bytes)) => { backend.feed(&bytes); }
-                                    Some(TermEvent::Closed(error)) => break error.unwrap_or_else(|| "连接已关闭".into()),
-                                    None => break "连接已关闭".into(),
+                                    Some(TermEvent::Closed(error)) => break error.unwrap_or_else(|| {
+                                        if local { tr("Local terminal exited") } else { tr("Connection closed") }.into()
+                                    }),
+                                    None => break {tr("Connection closed")}.into(),
                                 }
                             }
                         }
                     }
-                    Err(error) => match error { Error::Cancelled => "已取消连接".into(), _ => error.to_string() },
+                    Err(error) => match error { Error::Cancelled => {tr("Connection cancelled")}.into(), _ => error.to_string() },
                 };
+                let error = crate::i18n::message(&error);
                 backend.feed_below_content(format!("\r\n\x1b[33m[{error}]\x1b[0m\r\n").as_bytes());
                 status(Connection::Closed);
                 // Consume keystrokes from the disconnected shell so they aren't sent after retry.
@@ -158,17 +172,37 @@ async fn open_shell(
         async move {
             tokio::time::timeout(Duration::from_secs(18), core.open_terminal(id, request))
                 .await
-                .map_err(|_| Error::message("SSH 连接超时"))?
+                .map_err(|_| Error::message(tr("Timed out opening terminal")))?
         }
     })
     .await
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Mark {
     row: usize,
     column: usize,
     utf16: usize,
+}
+
+impl Mark {
+    fn key(self) -> (usize, usize, usize) {
+        (self.row, self.column, self.utf16)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SelectMode {
+    Char,
+    Word,
+    Line,
+}
+
+#[derive(Clone, Copy)]
+struct ClickState {
+    at: Instant,
+    point: (f32, f32),
+    count: u8,
 }
 
 #[derive(Clone, Copy)]
@@ -184,6 +218,9 @@ struct TerminalView {
     screen: RwSignal<Snapshot, LocalStorage>,
     connection: RwSignal<Connection>,
     selection: RwSignal<Option<(Mark, Mark)>>,
+    select_mode: StoredValue<SelectMode, LocalStorage>,
+    select_anchor: StoredValue<Option<(Mark, Mark)>, LocalStorage>,
+    click: StoredValue<Option<ClickState>, LocalStorage>,
     dragging: RwSignal<bool>,
     last: StoredValue<Option<(f32, f32)>, LocalStorage>,
     wheel: StoredValue<f32, LocalStorage>,
@@ -209,7 +246,7 @@ impl TerminalView {
         self.input.focus();
     }
 
-    fn mark(self, x: f32, y: f32) -> Option<Mark> {
+    fn grid_position(self, x: f32, y: f32) -> Option<(f32, usize)> {
         let area = self.body.window_bounds()?;
         let scale = self.body.scale();
         let x = x - area.origin.x.0 / scale - PADDING;
@@ -218,33 +255,102 @@ impl TerminalView {
         if cell_width <= 0.0 {
             return None;
         }
-        let column = (x / cell_width).round().max(0.0) as usize;
+        let row_index = (y / LINE).floor().max(0.0) as usize;
+        Some(((x / cell_width).max(0.0), row_index))
+    }
+
+    fn range_for_mode(self, x: f32, y: f32, mode: SelectMode) -> Option<(Mark, Mark)> {
+        let (col_pos, row_index) = self.grid_position(x, y)?;
         self.screen.with_untracked(|screen| {
             let limit = screen.rows.len().checked_sub(1)?;
-            let index = (y / LINE).floor().max(0.0) as usize;
-            let index = index.min(limit);
+            let index = row_index.min(limit);
             let runs = &screen.rows[index];
-            let (column, utf16) = mark_offsets(runs, column);
             let scroll = self.scroll.get_untracked();
-            Some(Mark {
-                row: scroll.history.saturating_sub(scroll.offset) + index,
-                column,
-                utf16,
-            })
+            let row = scroll.history.saturating_sub(scroll.offset) + index;
+            match mode {
+                SelectMode::Char => {
+                    let (column, utf16) = mark_offsets(runs, col_pos.round() as usize);
+                    let mark = Mark { row, column, utf16 };
+                    Some((mark, mark))
+                }
+                SelectMode::Word => {
+                    let cell_col = col_pos.floor() as usize;
+                    if let Some(((start_col, start_utf16), (end_col, end_utf16))) =
+                        word_bounds(runs, cell_col)
+                    {
+                        Some((
+                            Mark {
+                                row,
+                                column: start_col,
+                                utf16: start_utf16,
+                            },
+                            Mark {
+                                row,
+                                column: end_col,
+                                utf16: end_utf16,
+                            },
+                        ))
+                    } else {
+                        let (column, utf16) = mark_offsets(runs, col_pos.round() as usize);
+                        let mark = Mark { row, column, utf16 };
+                        Some((mark, mark))
+                    }
+                }
+                SelectMode::Line => Some((
+                    Mark {
+                        row,
+                        column: 0,
+                        utf16: 0,
+                    },
+                    Mark {
+                        row,
+                        column: usize::MAX,
+                        utf16: usize::MAX,
+                    },
+                )),
+            }
         })
+    }
+
+    fn next_select_mode(self, point: (f32, f32)) -> SelectMode {
+        let now = Instant::now();
+        let count = match self.click.get_value() {
+            Some(prev)
+                if now.duration_since(prev.at) <= MULTI_CLICK_TIME
+                    && (point.0 - prev.point.0).hypot(point.1 - prev.point.1)
+                        <= MULTI_CLICK_DISTANCE =>
+            {
+                match prev.count {
+                    1 => 2,
+                    2 => 3,
+                    _ => 1,
+                }
+            }
+            _ => 1,
+        };
+        self.click.set_value(Some(ClickState {
+            at: now,
+            point,
+            count,
+        }));
+        match count {
+            2 => SelectMode::Word,
+            3 => SelectMode::Line,
+            _ => SelectMode::Char,
+        }
     }
 
     fn extend(self) {
         if !self.dragging.get_untracked() {
             return;
         }
+        let Some(anchor) = self.select_anchor.get_value() else {
+            return;
+        };
+        let mode = self.select_mode.get_value();
         if let Some((x, y)) = self.last.get_value() {
-            if let Some(mark) = self.mark(x, y) {
-                self.selection.update(|selection| {
-                    if let Some((_, end)) = selection {
-                        *end = mark;
-                    }
-                });
+            if let Some(target) = self.range_for_mode(x, y, mode) {
+                self.selection.set(Some(merge_ranges(anchor, target)));
             }
         }
     }
@@ -321,7 +427,7 @@ impl TerminalView {
         let app = self.app;
         app.run(
             async move {
-                let Some(path) = platform::save_file("导出终端文本", "terminal.txt")
+                let Some(path) = platform::save_file(tr("Export terminal text"), "terminal.txt")
                     .await
                     .map_err(Error::message)?
                 else {
@@ -335,7 +441,7 @@ impl TerminalView {
             },
             move |saved| {
                 if saved {
-                    app.notice("终端文本已导出");
+                    app.notice(tr("Terminal text exported"));
                 }
             },
         );
@@ -405,8 +511,12 @@ impl TerminalView {
 #[component]
 pub fn Terminal(tab: Tab) -> impl IntoView {
     let app = Workbench::current();
+    let local = app
+        .app
+        .session(&tab.session)
+        .is_some_and(|session| session.is_local());
     let Some(terminal) = tab.terminal else {
-        return AnyView::new(view! { text { "终端未连接" } });
+        return AnyView::new(view! { text { {tr("Terminal is not connected")} } });
     };
     let (frame, scroll) = terminal.link.snapshot_with_scroll();
     let connection = RwSignal::from(terminal.connection.clone());
@@ -422,6 +532,9 @@ pub fn Terminal(tab: Tab) -> impl IntoView {
         screen: RwSignal::new_local(frame),
         connection,
         selection: RwSignal::new(None),
+        select_mode: StoredValue::new_local(SelectMode::Char),
+        select_anchor: StoredValue::new_local(None),
+        click: StoredValue::new_local(None),
         dragging: RwSignal::new(false),
         last: StoredValue::new_local(None),
         wheel: StoredValue::new_local(0.0),
@@ -517,7 +630,7 @@ pub fn Terminal(tab: Tab) -> impl IntoView {
         column(class = "terminal") {
             if move || term.find.get() {
                 row(class = "terminal-find") {
-                    Input(value = query, node_ref = term.find_box, label = "查找终端输出", placeholder = "查找终端输出",
+                    Input(value = query, node_ref = term.find_box, label = {tr("Find terminal output")}, placeholder = {tr("Find terminal output")},
                         class = "address", on:key_down = move |event| match event.key.as_str() {
                             Some("Enter") => {
                                 term.link.with_value(|link| link.find_step(!event.modifiers.shift()));
@@ -533,9 +646,9 @@ pub fn Terminal(tab: Tab) -> impl IntoView {
                         let found = term.link.with_value(TerminalLink::find_summary);
                         format!("{} / {}", found.current, found.total)
                     }}}
-                    Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, on:click = move |_| term.link.with_value(|link| link.find_step(false))) { "上一个" }
-                    Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, on:click = move |_| term.link.with_value(|link| link.find_step(true))) { "下一个" }
-                    Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, on:click = move |_| term.close_find()) { "关闭" }
+                    Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, on:click = move |_| term.link.with_value(|link| link.find_step(false))) { {tr("Previous")} }
+                    Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, on:click = move |_| term.link.with_value(|link| link.find_step(true))) { {tr("Next")} }
+                    Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, on:click = move |_| term.close_find()) { {tr("Close")} }
                 }
             }
             row(class = "terminal-content") {
@@ -565,8 +678,11 @@ pub fn Terminal(tab: Tab) -> impl IntoView {
                                     Some(PointerButton::Primary) => {
                                         let point = (event.position.x.0, event.position.y.0);
                                         term.last.set_value(Some(point));
-                                        if let Some(mark) = term.mark(point.0, point.1) {
-                                            term.selection.set(Some((mark, mark)));
+                                        let mode = term.next_select_mode(point);
+                                        if let Some(range) = term.range_for_mode(point.0, point.1, mode) {
+                                            term.select_mode.set_value(mode);
+                                            term.select_anchor.set_value(Some(range));
+                                            term.selection.set(Some(range));
                                             term.dragging.set(true);
                                             event.capture_pointer();
                                         }
@@ -616,7 +732,7 @@ pub fn Terminal(tab: Tab) -> impl IntoView {
                                 TerminalRow(term = term, index = index)
                             }
                             field(class = "terminal-input", node_ref = term.input, tabindex = Focus::Sequential,
-                                a11y:role = Role::TextInput, a11y:label = "SSH 终端输入",
+                                a11y:role = Role::TextInput, a11y:label = {tr("Terminal input")},
                                 style:left = move || Some(pixels(PADDING + caret.get().0 as f32 * term.cell_width.get())),
                                 style:top = move || Some(pixels(PADDING + caret.get().1 as f32 * LINE)),
                                 on:focus_out = move |_| term.composing.set(false)
@@ -624,8 +740,8 @@ pub fn Terminal(tab: Tab) -> impl IntoView {
                         }
                     }
                     ContextMenuContent {
-                        MenuItem(on_select = UnsyncCallback::new(move |()| term.copy())) { "复制" }
-                        MenuItem(on_select = UnsyncCallback::new(move |()| term.paste(ClipboardKind::Standard))) { "粘贴" }
+                        MenuItem(on_select = UnsyncCallback::new(move |()| term.copy())) { {tr("Copy")} }
+                        MenuItem(on_select = UnsyncCallback::new(move |()| term.paste(ClipboardKind::Standard))) { {tr("Paste")} }
                         MenuItem(on_select = UnsyncCallback::new(move |()| {
                             let count = term.screen.with_untracked(|screen| screen.rows.len());
                             let scroll = term.scroll.get_untracked();
@@ -634,11 +750,11 @@ pub fn Terminal(tab: Tab) -> impl IntoView {
                                 Mark { row: scroll.history + count.saturating_sub(1), column: usize::MAX, utf16: usize::MAX },
                             )));
                             term.input.focus();
-                        })) { "全选" }
-                        MenuItem(on_select = UnsyncCallback::new(move |()| term.find())) { "查找" }
-                        MenuItem(on_select = UnsyncCallback::new(move |()| term.export())) { "导出到文件…" }
+                        })) { {tr("Select all")} }
+                        MenuItem(on_select = UnsyncCallback::new(move |()| term.find())) { {tr("Find")} }
+                        MenuItem(on_select = UnsyncCallback::new(move |()| term.export())) { {tr("Export to file…")} }
                         if move || retry() {
-                            MenuItem(on_select = UnsyncCallback::new(move |()| term.retry())) { "重新连接" }
+                            MenuItem(on_select = UnsyncCallback::new(move |()| term.retry())) { {if local { tr("Restart") } else { tr("Reconnect") }} }
                         }
                     }
                 }
@@ -751,7 +867,7 @@ fn HistoryBar(term: TerminalView) -> impl IntoView {
     };
     view! {
         control(class = "terminal-history", tabindex = Focus::Sequential,
-            a11y:label = "终端历史滚动条", a11y:role = Role::ScrollBar,
+            a11y:label = {tr("Terminal history scrollbar")}, a11y:role = Role::ScrollBar,
             on:pointer_down = move |event| {
                 if event.button == Some(PointerButton::Primary) && term.scroll.get_untracked().history != 0 {
                     seek(event);
@@ -852,6 +968,113 @@ fn mark_offsets(runs: &[Run], at: usize) -> (usize, usize) {
     (at, utf16)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum WordClass {
+    Whitespace,
+    Word,
+    Cjk,
+    Punct(char),
+}
+
+struct CellSpan<'a> {
+    text: &'a str,
+    start_col: usize,
+    end_col: usize,
+    start_utf16: usize,
+    end_utf16: usize,
+}
+
+fn is_cjk(c: char) -> bool {
+    matches!(
+        c as u32,
+        0x3040..=0x309F // Hiragana
+            | 0x30A0..=0x30FF // Katakana
+            | 0x3400..=0x4DBF // CJK Unified Ideographs Extension A
+            | 0x4E00..=0x9FFF // CJK Unified Ideographs
+            | 0xAC00..=0xD7AF // Hangul Syllables
+            | 0xF900..=0xFAFF // CJK Compatibility Ideographs
+            | 0x20000..=0x2EBEF // CJK Extensions B-F
+    )
+}
+
+fn word_class(grapheme: &str) -> WordClass {
+    let Some(first) = grapheme.chars().next() else {
+        return WordClass::Whitespace;
+    };
+    if first.is_whitespace() {
+        WordClass::Whitespace
+    } else if is_cjk(first) {
+        WordClass::Cjk
+    } else if first.is_alphanumeric() || matches!(first, '_' | '-' | '.' | '/' | '~' | '+') {
+        WordClass::Word
+    } else {
+        WordClass::Punct(first)
+    }
+}
+
+/// Finds the inclusive-start, exclusive-end `(column, utf16)` bounds of the word under `cell_col`.
+fn word_bounds(runs: &[Run], cell_col: usize) -> Option<((usize, usize), (usize, usize))> {
+    let mut cells = Vec::new();
+    let (mut col, mut utf16) = (0usize, 0usize);
+    for run in runs {
+        if run.wide {
+            let len = run.text.encode_utf16().count();
+            cells.push(CellSpan {
+                text: run.text.as_str(),
+                start_col: col,
+                end_col: col + 2,
+                start_utf16: utf16,
+                end_utf16: utf16 + len,
+            });
+            col += 2;
+            utf16 += len;
+        } else {
+            for grapheme in run.graphemes() {
+                let len = grapheme.encode_utf16().count();
+                cells.push(CellSpan {
+                    text: grapheme,
+                    start_col: col,
+                    end_col: col + 1,
+                    start_utf16: utf16,
+                    end_utf16: utf16 + len,
+                });
+                col += 1;
+                utf16 += len;
+            }
+        }
+    }
+    let hit = cells
+        .iter()
+        .position(|cell| cell_col >= cell.start_col && cell_col < cell.end_col)?;
+    let class = word_class(cells[hit].text);
+    let mut start = hit;
+    while start > 0 && word_class(cells[start - 1].text) == class {
+        start -= 1;
+    }
+    let mut end = hit;
+    while end + 1 < cells.len() && word_class(cells[end + 1].text) == class {
+        end += 1;
+    }
+    Some((
+        (cells[start].start_col, cells[start].start_utf16),
+        (cells[end].end_col, cells[end].end_utf16),
+    ))
+}
+
+fn merge_ranges((a_start, a_end): (Mark, Mark), (b_start, b_end): (Mark, Mark)) -> (Mark, Mark) {
+    let start = if a_start.key() <= b_start.key() {
+        a_start
+    } else {
+        b_start
+    };
+    let end = if a_end.key() >= b_end.key() {
+        a_end
+    } else {
+        b_end
+    };
+    (start, end)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -867,5 +1090,89 @@ mod tests {
         assert_eq!(first, (1, 2));
         assert_eq!(last, (4, 4));
         assert_eq!(link.selection_text((0, first.1), (0, last.1)), "b界");
+    }
+
+    #[test]
+    fn word_selection_segments_paths_identifiers_cjk_and_punctuation() {
+        let (link, backend) = TerminalLink::pair(4, 80);
+        backend.feed("root@192.168.1.10:~/app/config.toml key=\"value\"\r\n".as_bytes());
+        backend.feed("错误: 打开文件/tmp/test.txt失败\r\n".as_bytes());
+        let snapshot = link.snapshot();
+
+        let pick = |row_idx: usize, col: usize| {
+            let (start, end) = word_bounds(&snapshot.rows[row_idx], col).expect("word hit");
+            link.selection_text((row_idx, start.1), (row_idx, end.1))
+        };
+
+        // Row 0: user, host IP, path, key, quoted value, punctuation, whitespace
+        assert_eq!(pick(0, 1), "root");
+        assert_eq!(pick(0, 4), "@");
+        assert_eq!(pick(0, 8), "192.168.1.10");
+        assert_eq!(pick(0, 17), ":");
+        assert_eq!(pick(0, 22), "~/app/config.toml");
+        assert_eq!(pick(0, 35), " ");
+        assert_eq!(pick(0, 37), "key");
+        assert_eq!(pick(0, 40), "\"");
+        assert_eq!(pick(0, 43), "value");
+        assert!(word_bounds(&snapshot.rows[0], 60).is_none());
+
+        // Row 1: wide CJK characters (each 2 cols wide) separated from ASCII paths and punctuation
+        assert_eq!(pick(1, 0), "错误");
+        assert_eq!(pick(1, 3), "错误"); // right half of 2nd wide char '误'
+        assert_eq!(pick(1, 4), ":");
+        assert_eq!(pick(1, 6), "打开文件");
+        assert_eq!(pick(1, 13), "打开文件"); // right half of '件'
+        assert_eq!(pick(1, 16), "/tmp/test.txt");
+        assert_eq!(pick(1, 27), "失败");
+    }
+
+    #[test]
+    fn word_selection_handles_combining_marks_and_backward_drag_merge() {
+        let (link, backend) = TerminalLink::pair(4, 40);
+        backend.feed("a\u{0301}bc def\r\n".as_bytes());
+        let snapshot = link.snapshot();
+        let row = &snapshot.rows[0];
+
+        let (s1, e1) = word_bounds(row, 1).expect("first word");
+        assert_eq!(s1, (0, 0));
+        assert_eq!(e1, (3, 4));
+        assert_eq!(link.selection_text((0, s1.1), (0, e1.1)), "a\u{0301}bc");
+
+        let (s2, e2) = word_bounds(row, 5).expect("second word");
+        assert_eq!(link.selection_text((0, s2.1), (0, e2.1)), "def");
+
+        // Double-click "def", then drag backward onto "a\u{0301}bc" keeps both words selected.
+        let anchor = (
+            Mark {
+                row: 0,
+                column: s2.0,
+                utf16: s2.1,
+            },
+            Mark {
+                row: 0,
+                column: e2.0,
+                utf16: e2.1,
+            },
+        );
+        let target = (
+            Mark {
+                row: 0,
+                column: s1.0,
+                utf16: s1.1,
+            },
+            Mark {
+                row: 0,
+                column: e1.0,
+                utf16: e1.1,
+            },
+        );
+        let merged = merge_ranges(anchor, target);
+        assert_eq!(
+            link.selection_text(
+                (merged.0.row, merged.0.utf16),
+                (merged.1.row, merged.1.utf16)
+            ),
+            "a\u{0301}bc def"
+        );
     }
 }

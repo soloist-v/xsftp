@@ -33,7 +33,11 @@ webpki-roots = "1"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 libsqlite3-sys = { version = "0.38.2", features = ["bundled"] }
-windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+conpty = { path = "../../vendor/conpty" }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading"] }
+
+[target.'cfg(unix)'.dependencies]
+pty-process = { version = "0.5.1", features = ["async"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))'.dependencies]
 rustix = { version = "1", features = ["fs"] }

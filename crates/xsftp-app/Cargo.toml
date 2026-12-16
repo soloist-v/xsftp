@@ -17,6 +17,7 @@ arboard = { version = "3.7", default-features = false, features = ["wayland-data
 dioxus = { version = "0.7.10", features = ["desktop"], optional = true }
 dioxus-terminal = { path = "../dioxus-terminal", default-features = false }
 dirs = "7"
+serde_json = "1"
 futures-timer = { version = "3", optional = true }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 tokio-util = "0.7"
@@ -26,17 +27,17 @@ two-face = { version = "0.5.2", optional = true }
 uuid = { version = "1", features = ["v4"] }
 url = { version = "2", optional = true }
 xsftp-core = { path = "../xsftp-core" }
-zgui = { path = "../../../zgui/crates/zgui", features = ["tokio"], optional = true }
-zgui-ui = { path = "../../../zgui/crates/zgui-ui", optional = true }
-zgui-ui-icons = { path = "../../../zgui/crates/zgui-ui-icons", optional = true }
-zgui-ui-primitives = { path = "../../../zgui/crates/zgui-ui-primitives", optional = true }
-zgui-ui-tokens = { path = "../../../zgui/crates/zgui-ui-tokens", optional = true }
+zgui = { git = "https://github.com/soloist-v/zgui.git", rev = "f9b265aaa953dfd810b4314ba7a5687d8e396fbe", features = ["tokio"], optional = true }
+zgui-ui = { git = "https://github.com/soloist-v/zgui.git", rev = "f9b265aaa953dfd810b4314ba7a5687d8e396fbe", optional = true }
+zgui-ui-icons = { git = "https://github.com/soloist-v/zgui.git", rev = "f9b265aaa953dfd810b4314ba7a5687d8e396fbe", optional = true }
+zgui-ui-primitives = { git = "https://github.com/soloist-v/zgui.git", rev = "f9b265aaa953dfd810b4314ba7a5687d8e396fbe", optional = true }
+zgui-ui-tokens = { git = "https://github.com/soloist-v/zgui.git", rev = "f9b265aaa953dfd810b4314ba7a5687d8e396fbe", optional = true }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 rfd = "0.17"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 # The portal (D-Bus) dialog needs no GUI toolkit, so no Wayland/GTK development packages.
 [target.'cfg(target_os = "linux")'.dependencies]

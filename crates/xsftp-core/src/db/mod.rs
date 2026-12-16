@@ -477,6 +477,10 @@ impl Db {
     }
 
     pub async fn load_settings(&self) -> Result<Settings> {
+        let language = self
+            .get_setting("language")
+            .await?
+            .unwrap_or_else(|| "system".into());
         let theme_id = self
             .get_setting("theme_id")
             .await?
@@ -502,6 +506,7 @@ impl Db {
             .and_then(|v| v.parse().ok())
             .unwrap_or(7);
         Ok(Settings {
+            language,
             theme_id,
             concurrent_transfers,
             confirm_delete,

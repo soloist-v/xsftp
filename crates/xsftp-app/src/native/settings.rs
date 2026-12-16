@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use xsftp_core::{Settings, Theme, ThemeTokens};
 use zgui::prelude::*;
 use zgui::vocab::{Live, UiState};
@@ -24,19 +25,19 @@ pub fn SettingsDialog() -> impl IntoView {
     let dismiss_attrs = Attrs::new().state(UiState::DISABLED, move || busy.get());
     view! {
         Dialog(open = binding) {
-            DialogTrigger(size = ButtonSize::Sm, variant = ButtonVariant::Ghost) { "设置" }
+            DialogTrigger(size = ButtonSize::Sm, variant = ButtonVariant::Ghost) { {tr("Settings")} }
             DialogContent(class = "settings-dialog", dismiss_on_outside_press = false, dismiss_control = false,
                 dismiss_on_escape = Signal::derive_local(move || !busy.get())
             ) {
                 DialogHeader {
-                    DialogTitle { "设置" }
-                    DialogDescription { "这些设置适用于所有工作区窗口。" }
+                    DialogTitle { {tr("Settings")} }
+                    DialogDescription { {tr("These settings apply to all workspace windows.")} }
                 }
                 {move || {
                     let settings = initial.get();
                     view! { SettingsForm(initial = settings, open = open, busy = busy) }
                 }}
-                DialogDismiss(a11y:label = "关闭设置", {..dismiss_attrs.clone()})
+                DialogDismiss(a11y:label = {tr("Close settings")}, {..dismiss_attrs.clone()})
             }
         }
     }
@@ -49,6 +50,7 @@ fn SettingsForm(
     busy: RwSignal<bool, LocalStorage>,
 ) -> impl IntoView {
     let workbench = Workbench::current();
+    let language = RwSignal::new_local(initial.language);
     let theme = RwSignal::new_local(initial.theme_id);
     let parallel = RwSignal::new_local(initial.concurrent_transfers.to_string());
     let cleanup = RwSignal::new_local(initial.temp_cleanup_days.to_string());
@@ -66,14 +68,15 @@ fn SettingsForm(
             .ok()
             .filter(|value| (1..=32).contains(value));
         let Some(concurrent_transfers) = concurrent_transfers else {
-            error.set("最大并行任务数必须是 1–32 之间的整数".into());
+            error.set({ tr("Maximum concurrent tasks must be an integer from 1 to 32") }.into());
             return;
         };
         let Ok(temp_cleanup_days) = cleanup.get_untracked().trim().parse::<u32>() else {
-            error.set("清理天数必须是非负整数".into());
+            error.set({ tr("Cleanup days must be a non-negative integer") }.into());
             return;
         };
         let settings = Settings {
+            language: language.get_untracked(),
             theme_id: theme.get_untracked(),
             concurrent_transfers,
             temp_cleanup_days,
@@ -95,36 +98,47 @@ fn SettingsForm(
                     workbench.app.settings.set(settings);
                     open.set(false);
                 }
-                Err(message) => error.set(message.to_string()),
+                Err(message) => error.set(crate::i18n::message(&message.to_string())),
             }
         });
     };
     view! {
         scroll(class = "settings-fields") {
             column(class = "form-stack") {
-                text(class = "field-label") { "外观主题" }
-                Select(value = theme) {
-                    SelectTrigger(disabled = busy, class = "form-select", label = "外观主题") { SelectValue() }
+                text(class = "field-label") { {tr("Language")} }
+                Select(value = language) {
+                    SelectTrigger(disabled = busy, class = "form-select", label = tr("Language")) { SelectValue() }
                     SelectContent {
-                        for style in move || workbench.app.themes.get(), key = |style: &Theme| style.id.clone() {
-                            SelectItem(value = style.id.clone(), text = style.name.clone()) { {style.name} }
+                        SelectItem(value = "system", text = tr("Follow system")) { {tr("Follow system")} }
+                        for language in move || crate::i18n::Language::ALL, key = |language: &crate::i18n::Language| language.code() {
+                            SelectItem(value = language.code(), text = language.native_name()) { {language.native_name()} }
                         }
                     }
                 }
-                text(class = "field-label") { "最大并行任务数" }
-                Input(value = parallel, label = "最大并行任务数", disabled = busy)
-                text(class = "field-label") { "临时文件保留天数（0 为不自动清理）" }
-                Input(value = cleanup, label = "临时文件保留天数", disabled = busy)
-                CheckRow(value = confirm, label = "删除文件前确认", disabled = busy)
-                CheckRow(value = resume, label = "启动时恢复上次未完成的传输", disabled = busy)
+                text(class = "muted") { {tr("Restart xsftp to apply the language change.")} }
+                text(class = "field-label") { {tr("Appearance theme")} }
+                Select(value = theme) {
+                    SelectTrigger(disabled = busy, class = "form-select", label = {tr("Appearance theme")}) { SelectValue() }
+                    SelectContent {
+                        for style in move || workbench.app.themes.get(), key = |style: &Theme| style.id.clone() {
+                            SelectItem(value = style.id.clone(), text = crate::i18n::theme_name(&style).to_owned()) { {crate::i18n::theme_name(&style).to_owned()} }
+                        }
+                    }
+                }
+                text(class = "field-label") { {tr("Maximum concurrent tasks")} }
+                Input(value = parallel, label = {tr("Maximum concurrent tasks")}, disabled = busy)
+                text(class = "field-label") { {tr("Temporary file retention (days; 0 disables cleanup)")} }
+                Input(value = cleanup, label = {tr("Temporary file retention (days)")}, disabled = busy)
+                CheckRow(value = confirm, label = {tr("Confirm before deleting files")}, disabled = busy)
+                CheckRow(value = resume, label = {tr("Resume unfinished transfers on startup")}, disabled = busy)
                 ThemeEditor(selected = theme, busy = busy, error = error)
             }
         }
         text(class = "error-text", a11y:live = Live::Polite) {{move || error.get()}}
         DialogFooter {
-            DialogClose(variant = ButtonVariant::Outline, disabled = busy) { "取消" }
+            DialogClose(variant = ButtonVariant::Outline, disabled = busy) { {tr("Cancel")} }
             Button(disabled = busy, on:click = move |_| save()) {
-                {move || if busy.get() { "正在保存…" } else { "保存设置" }}
+                {move || if busy.get() { tr("Saving changes…") } else { tr("Save settings") }}
             }
         }
     }
@@ -154,7 +168,7 @@ fn ThemeEditor(
                 .iter()
                 .all(u8::is_ascii_hexdigit)
         {
-            error.set("填写主题名称和 #RRGGBB 格式的强调色".into());
+            error.set({ tr("Enter a theme name and an accent color in #RRGGBB format") }.into());
             return;
         }
         let active = app
@@ -197,7 +211,7 @@ fn ThemeEditor(
                     accent.set(String::new());
                     expanded.set(false);
                 }
-                Err(message) => error.set(message.to_string()),
+                Err(message) => error.set(crate::i18n::message(&message.to_string())),
             }
         });
     };
@@ -206,15 +220,15 @@ fn ThemeEditor(
             row {
                 Button(variant = ButtonVariant::Outline, size = ButtonSize::Sm, disabled = busy,
                     on:click = move |_| expanded.update(|value| *value = !*value)
-                ) { "从当前主题创建副本" }
+                ) { {tr("Duplicate current theme")} }
             }
             if move || expanded.get() {
-                text(class = "field-label") { "主题名称" }
-                Input(value = name, label = "主题名称", disabled = busy)
-                text(class = "field-label") { "强调色" }
-                Input(value = accent, label = "强调色", placeholder = "#4499EE", disabled = busy)
+                text(class = "field-label") { {tr("Theme name")} }
+                Input(value = name, label = {tr("Theme name")}, disabled = busy)
+                text(class = "field-label") { {tr("Accent color")} }
+                Input(value = accent, label = {tr("Accent color")}, placeholder = "#4499EE", disabled = busy)
                 row {
-                    Button(size = ButtonSize::Sm, disabled = busy, on:click = move |_| save()) { "创建并启用" }
+                    Button(size = ButtonSize::Sm, disabled = busy, on:click = move |_| save()) { {tr("Create and activate")} }
                 }
             }
         }

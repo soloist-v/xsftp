@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=xsftp
+GenericName=File Transfer Client
+GenericName[zh_CN]=文件传输客户端
+GenericName[ja]=ファイル転送クライアント
+GenericName[ko]=파일 전송 클라이언트
+GenericName[fr]=Client de transfert de fichiers
+GenericName[es]=Cliente de transferencia de archivos
+Comment=Browse local and remote files and manage transfers
+Comment[zh_CN]=浏览本地与远程文件并管理传输任务
+Comment[ja]=ローカルとリモートのファイルを参照して転送を管理
+Comment[ko]=로컬 및 원격 파일 탐색과 전송 관리
+Comment[fr]=Parcourir les fichiers locaux et distants et gérer les transferts
+Comment[es]=Explorar archivos locales y remotos y gestionar transferencias
+Exec=xsftp
+Icon=dev.xsftp
+Terminal=false
+Categories=Network;FileTransfer;
+Keywords=SFTP;FTP;SSH;files;transfer;
+StartupWMClass=dev.xsftp

@@ -87,11 +87,16 @@ impl Core {
         self.layout_generation.load(Ordering::Relaxed)
     }
 
-    /// Opens a shell on a remote session; local sessions have no terminal here.
-    pub async fn open_terminal(&self, session_id: &str, request: crate::terminal::TermRequest) -> Result<crate::terminal::TermChannel> {
+    /// Opens a local PTY or an independent SSH shell for the session.
+    pub async fn open_terminal(&self, session_id: &str, mut request: crate::terminal::TermRequest) -> Result<crate::terminal::TermChannel> {
         let session = self.db.session(session_id).await?;
+        if session.is_local() {
+            let path = request.work_dir.as_deref().unwrap_or(&session.home_dir);
+            request.work_dir = Some(self.resolve_home(session_id, path).await?);
+            return crate::terminal::open_local(request).await;
+        }
         if session.protocol != PROTOCOL_SFTP {
-            return Err(Error::message("a terminal needs an sftp (ssh) session"));
+            return Err(Error::message("终端仅支持本地和 SFTP（SSH）会话"));
         }
         // Resolve ~ in the new shell. A terminal must be able to reconnect even
         // when the separate, cached SFTP connection has stopped answering.
@@ -524,6 +529,7 @@ impl Core {
     }
 
     pub async fn update_settings(&self, settings: &Settings) -> Result<()> {
+        self.db.set_setting("language", &settings.language).await?;
         self.db.set_setting("theme_id", &settings.theme_id).await?;
         self.db
             .set_setting("concurrent_transfers", &settings.concurrent_transfers.to_string())
@@ -839,10 +845,17 @@ fn new_window_model(sort_index: i32, home: &str) -> WindowModel {
 }
 
 fn cleanup_temp(dir: &Path, days: u32) {
+    cleanup_temp_at(dir, days, SystemTime::now());
+}
+
+fn cleanup_temp_at(dir: &Path, days: u32, now: SystemTime) {
+    if days == 0 {
+        return;
+    }
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
-    let max_age = Duration::from_secs(u64::from(days.max(1)) * 24 * 60 * 60);
+    let max_age = Duration::from_secs(u64::from(days) * 24 * 60 * 60);
     for entry in entries.flatten() {
         let Ok(meta) = entry.metadata() else {
             continue;
@@ -850,7 +863,7 @@ fn cleanup_temp(dir: &Path, days: u32) {
         let Ok(modified) = meta.modified() else {
             continue;
         };
-        if SystemTime::now()
+        if now
             .duration_since(modified)
             .map(|age| age > max_age)
             .unwrap_or(false)
@@ -872,5 +885,31 @@ impl ThemeTokens {
             builtin: false,
             tokens: ThemeTokens::dark(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cleanup_temp_skips_deletion_when_days_is_zero_and_removes_expired_when_positive() {
+        let dir = std::env::temp_dir().join(format!(
+            "xsftp-cleanup-test-{}-{}",
+            std::process::id(),
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let file = dir.join("cached.txt");
+        std::fs::write(&file, b"hello").expect("write temp file");
+
+        let future = SystemTime::now() + Duration::from_secs(10 * 24 * 60 * 60);
+        cleanup_temp_at(&dir, 0, future);
+        assert!(file.exists(), "days = 0 must disable automatic cleanup");
+
+        cleanup_temp_at(&dir, 7, future);
+        assert!(!file.exists(), "days = 7 must remove files older than 7 days");
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

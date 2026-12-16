@@ -1,5 +1,8 @@
-//! Interactive shells on a remote host: the types that carry a terminal's bytes,
+//! Interactive local and remote shells: the types that carry a terminal's bytes,
 //! and the pure helpers that build what is typed into it.
+
+#[cfg(any(unix, windows))]
+mod local;
 
 use std::time::{Duration, Instant};
 
@@ -14,7 +17,7 @@ pub enum TermInput {
     Resize { rows: u16, cols: u16 },
 }
 
-/// What the remote end does.
+/// What the shell does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TermEvent {
     /// Bytes to show.
@@ -23,7 +26,7 @@ pub enum TermEvent {
     Closed(Option<String>),
 }
 
-/// An open remote shell. Dropping `input` closes it.
+/// An open shell. Dropping `input` closes it.
 pub struct TermChannel {
     pub input: mpsc::UnboundedSender<TermInput>,
     pub events: mpsc::UnboundedReceiver<TermEvent>,
@@ -38,6 +41,19 @@ pub struct TermRequest {
     pub work_dir: Option<String>,
     /// Typed into the shell once it has shown its prompt.
     pub startup: Option<String>,
+}
+
+/// Starts a local interactive shell attached to the platform's pseudo terminal.
+pub async fn open_local(request: TermRequest) -> crate::Result<TermChannel> {
+    #[cfg(any(unix, windows))]
+    {
+        local::open(request).await
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = request;
+        Err(crate::Error::message("此平台暂不支持本地终端"))
+    }
 }
 
 /// `text` as one word of a POSIX shell command line.
@@ -65,6 +81,18 @@ pub fn run_line(file_name: &str, administrator: bool) -> String {
         format!("sudo {command}\n")
     } else {
         format!("{command}\n")
+    }
+}
+
+/// Runs a file in the local terminal's shell, with its name kept literal.
+pub fn local_run_line(file_name: &str) -> String {
+    #[cfg(windows)]
+    {
+        format!("& '.\\{}'\n", file_name.replace('\'', "''"))
+    }
+    #[cfg(not(windows))]
+    {
+        run_line(file_name, false)
     }
 }
 

@@ -1,9 +1,11 @@
+use crate::i18n::{tf, tr};
 use std::{ops::Range, sync::atomic::AtomicU64};
 
 use tokio_util::sync::CancellationToken;
 use xsftp_core::Error;
-use zgui::geom::{DevicePx, Point};
+use zgui::geom::{Css, CssPx, DevicePx, Point};
 use zgui::prelude::*;
+use zgui::vocab::PointerButton;
 use zgui_ui::prelude::*;
 use zgui_ui_icons::prelude::*;
 
@@ -14,43 +16,68 @@ use super::{
     AppearanceProps, STYLE,
 };
 
+mod gutter;
 mod highlight;
+mod scrollbar;
 
-#[derive(Clone)]
+use gutter::LineNumbersProps;
+
+const EDITOR_PADDING: f32 = 12.0;
+const EDITOR_LINE_HEIGHT: f32 = 20.0;
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct EditRequest {
     pub session: String,
     pub path: String,
 }
 
-#[component]
-pub fn EditorDialog() -> impl IntoView {
-    let app = Workbench::current();
-    let windows = use_windows();
-    super::track(move || {
-        if let Some(request) = app.edit.get() {
-            app.edit.set(None);
-            let label = app
-                .app
-                .session(&request.session)
-                .map(|session| xsftp_core::paths::file_name(&session.protocol, &request.path))
-                .unwrap_or_else(|| request.path.clone());
-            let core = app.core();
-            let hosts = app.hosts.get_value();
-            windows.open(
-                WindowOptions::new(format!("{label} · 文本编辑器"))
-                    .with_size(980.0, 720.0)
-                    .with_min_size(480.0, 320.0)
-                    .with_icon(icon())
-                    .with_stylesheet(STYLE),
-                move || {
-                    let (request, core, hosts) = (request.clone(), core.clone(), hosts.clone());
-                    let name = label.clone();
-                    view! { Appearance { Editor(name = name, request = request, core = core, hosts = hosts) } }
-                },
-            );
-        }
+pub fn open(workbench: Workbench, request: EditRequest) {
+    let editors = workbench.app.editors;
+    if let Some(window) = editors.with_value(|open| open.get(&request).cloned()) {
+        window.set_visible(true);
+        window.focus();
+        return;
+    }
+
+    let label = workbench
+        .app
+        .session(&request.session)
+        .map(|session| xsftp_core::paths::file_name(&session.protocol, &request.path))
+        .unwrap_or_else(|| request.path.clone());
+    let core = workbench.core();
+    let hosts = workbench.hosts.get_value();
+    let file = request.clone();
+    let window = use_windows().open(
+        WindowOptions::new(tf("{name} · Text editor", &[("name", label.clone())]))
+            .with_size(980.0, 720.0)
+            .with_min_size(480.0, 320.0)
+            .with_icon(icon())
+            .with_stylesheet(STYLE),
+        move || {
+            let window = use_window();
+            let id = window.id();
+            let key = file.clone();
+            // Re-register when a suspended platform rebuilds the window too.
+            editors.update_value(|open| {
+                open.insert(key.clone(), window);
+            });
+            on_cleanup_local(move || {
+                editors.try_update_value(|open| {
+                    if open.get(&key).is_some_and(|window| window.id() == id) {
+                        open.remove(&key);
+                    }
+                });
+            });
+            let (request, core, hosts) = (file.clone(), core.clone(), hosts.clone());
+            let name = label.clone();
+            view! { Appearance { Editor(name = name, request = request, core = core, hosts = hosts) } }
+        },
+    );
+    // Register pending windows immediately so a batch cannot open duplicates
+    // before the event loop has created their surfaces.
+    editors.update_value(|open| {
+        open.insert(request, window);
     });
-    view! {}
 }
 
 #[derive(Clone, Copy)]
@@ -194,6 +221,15 @@ fn Editor(
         query: RwSignal::new_local(String::new()),
         query_ref: NodeRef::new(),
     };
+    let pointer = RwSignal::new(None::<Point<CssPx, Css>>);
+    let scroll = text.field.observe_scroll();
+    let scrollbar_hover = Memo::new(move |_| {
+        let scroll = scroll.get();
+        let Some(pointer) = pointer.get() else {
+            return false;
+        };
+        scrollbar::hit(text.field, scroll, pointer).is_some()
+    });
     highlight::bind(name, text.value, text.field);
     let save_message = RwSignal::new_local(String::new());
     let error = RwSignal::new_local(String::new());
@@ -230,7 +266,7 @@ fn Editor(
                 loaded.set(true);
                 text.field.focus();
             }
-            Err(error_msg) => error.set(error_msg.to_string()),
+            Err(error_msg) => error.set(crate::i18n::message(&error_msg.to_string())),
         }
     });
     let save = move |exit: bool| {
@@ -255,9 +291,13 @@ fn Editor(
                     text.original.set(version);
                     save_message.set(
                         if queued.is_some() {
-                            "保存已加入传输队列"
+                            {
+                                tr("Save added to transfer queue")
+                            }
                         } else {
-                            "已保存"
+                            {
+                                tr("Saved")
+                            }
                         }
                         .into(),
                     );
@@ -265,50 +305,114 @@ fn Editor(
                         window.with_value(WindowHandle::close);
                     }
                 }
-                Err(err) => error.set(err.to_string()),
+                Err(err) => error.set(crate::i18n::message(&err.to_string())),
             }
         });
+    };
+    let query_open = text.query_open;
+    let query_sig = text.query;
+    let value_sig = text.value;
+    let cursor = RwSignal::new(0usize);
+    let line_count = Memo::new(move |_| text.value.with(|source| gutter::line_count(source)));
+    let sync_cursor = move || {
+        let at = text.field.selection().map_or(0, |range| range.end);
+        if cursor.get_untracked() != at {
+            cursor.set(at);
+        }
+    };
+    let find_counts = move || {
+        let needle = query_sig.get();
+        let at = cursor.get();
+        value_sig.with(|source| find_match_counts(source, &needle, at))
+    };
+    let metrics = Memo::new(move |_| {
+        let at = cursor.get();
+        value_sig.with(|source| cursor_line_col(source, at))
+    });
+    let cursor_metrics = move || {
+        let (line, col, total) = metrics.get();
+        tf(
+            "Line {line}, column {column} · {total} lines",
+            &[
+                ("line", line.to_string()),
+                ("column", col.to_string()),
+                ("total", total.to_string()),
+            ],
+        )
     };
     view! {
         column(class = "editor-window") {
             row(class = "editor-toolbar") {
                 text(class = "editor-path") {{move || req.with_value(|req| req.path.clone())}}
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = "复制路径", a11y:label = "复制路径",
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("Copy path")}, a11y:label = {tr("Copy path")},
                     on:click = move |_| req.with_value(|req| {
                         text.clip.with_value(|clip| clip.set_text(ClipboardKind::Standard, req.path.clone()));
                     })
                 ) { Icon(icon = COPY_ICON, size = IconSize::Sm) }
                 spacer()
-                Button(variant = ButtonVariant::Ghost, size = ButtonSize::Sm, on:click = move |_| text.show_find()) { "查找" }
+                Button(variant = ButtonVariant::Ghost, size = ButtonSize::Sm, on:click = move |_| text.show_find()) { {tr("Find")} }
                 Button(size = ButtonSize::Sm, disabled = Signal::derive_local(move || !loaded.get() || saving.get() || !text.is_dirty()),
                     on:click = move |_| save(false)
-                ) { "保存" }
+                ) { {tr("Save")} }
             }
-            if move || text.query_open.get() {
+            if move || query_open.get() {
                 row(class = "editor-find") {
-                    Input(value = text.query, node_ref = text.query_ref, label = "查找", placeholder = "查找（区分大小写）", class = "address",
+                    Input(value = text.query, node_ref = text.query_ref, label = {tr("Find")}, placeholder = {tr("Find (case sensitive)")}, class = "address",
                         on:key_down = move |event| match event.key.as_str() {
                             Some("Enter") => {
-                                save_message.set(if text.search(event.modifiers.shift()) { "" } else { "没有找到匹配项" }.into());
+                                save_message.set(if text.search(event.modifiers.shift()) { "" } else { tr("No matches found") }.into());
+                                sync_cursor();
                                 event.prevent_default();
                             }
                             Some("Escape") => { text.query_open.set(false); text.field.focus(); }
                             _ => {}
                         }
                     )
+                    text(class = "muted") {{move || {
+                        let (current, total) = find_counts();
+                        format!("{current} / {total}")
+                    }}}
                     Button(variant = ButtonVariant::Ghost, size = ButtonSize::Sm, on:click = move |_| {
-                        save_message.set(if text.search(true) { "" } else { "没有找到匹配项" }.into());
-                    }) { "上一个" }
+                        save_message.set(if text.search(true) { "" } else { tr("No matches found") }.into());
+                        sync_cursor();
+                    }) { {tr("Previous")} }
                     Button(variant = ButtonVariant::Ghost, size = ButtonSize::Sm, on:click = move |_| {
-                        save_message.set(if text.search(false) { "" } else { "没有找到匹配项" }.into());
-                    }) { "下一个" }
-                    Button(variant = ButtonVariant::Ghost, size = ButtonSize::Sm, on:click = move |_| { text.query_open.set(false); text.field.focus(); }) { "关闭" }
+                        save_message.set(if text.search(false) { "" } else { tr("No matches found") }.into());
+                        sync_cursor();
+                    }) { {tr("Next")} }
+                    Button(variant = ButtonVariant::Ghost, size = ButtonSize::Sm, on:click = move |_| { text.query_open.set(false); text.field.focus(); }) { {tr("Close")} }
                 }
             }
             ContextMenu {
                 ContextMenuTrigger(class = "editor-field-wrap") {
-                    Textarea(value = text.value, node_ref = text.field, label = "文本编辑区", class = "editor-field",
+                    LineNumbers(
+                        field = text.field,
+                        lines = Signal::derive_local(move || line_count.get()),
+                        current = Signal::derive_local(move || metrics.get().0),
+                        position = scroll
+                    )
+                    Textarea(value = text.value, node_ref = text.field, label = {tr("Text editor")}, class = "editor-field",
+                        style:padding = format!("{EDITOR_PADDING}px"),
+                        style:line-height = format!("{EDITOR_LINE_HEIGHT}px"),
+                        class:scrollbar-hover = move || scrollbar_hover.get(),
                         disabled = Signal::derive_local(move || !loaded.get()),
+                        on:pointer_down = move |event| {
+                            if event.button == Some(PointerButton::Primary) {
+                                if let Some(bar) = scrollbar::hit(text.field, text.field.scroll_position(), event.position) {
+                                    // zgui has already captured the native bar. Cancel the text
+                                    // selection default without interfering with its thumb drag.
+                                    event.prevent_default();
+                                    if let Some(delta) = bar.page_delta() {
+                                        text.field.scroll_to(ScrollTarget::By(delta), ScrollBehavior::Instant);
+                                    }
+                                }
+                            }
+                        },
+                        on:pointer_enter = move |event| pointer.set(Some(event.position)),
+                        on:pointer_move = move |event| pointer.set(Some(event.position)),
+                        on:pointer_leave = move |_| pointer.set(None),
+                        on:pointer_up = move |_| sync_cursor(),
+                        on:key_up = move |_| sync_cursor(),
                         on:key_down = move |event| {
                             let key = event.key_without_modifiers.as_str().unwrap_or("");
                             if event.modifiers.control() || event.modifiers.meta() {
@@ -328,33 +432,90 @@ fn Editor(
                     )
                 }
                 ContextMenuContent {
-                    MenuItem(on_select = UnsyncCallback::new(move |()| { text.field.focus(); text.field.select_all(); })) { "全选" }
-                    MenuItem(on_select = UnsyncCallback::new(move |()| text.copy(true))) { "剪切" }
-                    MenuItem(on_select = UnsyncCallback::new(move |()| text.copy(false))) { "复制" }
-                    MenuItem(on_select = UnsyncCallback::new(move |()| text.paste())) { "粘贴" }
+                    MenuItem(on_select = UnsyncCallback::new(move |()| { text.field.focus(); text.field.select_all(); sync_cursor(); })) { {tr("Select all")} }
+                    MenuItem(on_select = UnsyncCallback::new(move |()| { text.copy(true); sync_cursor(); })) { {tr("Cut")} }
+                    MenuItem(on_select = UnsyncCallback::new(move |()| text.copy(false))) { {tr("Copy")} }
+                    MenuItem(on_select = UnsyncCallback::new(move |()| { text.paste(); sync_cursor(); })) { {tr("Paste")} }
                     MenuSeparator()
-                    MenuItem(on_select = UnsyncCallback::new(move |()| text.show_find())) { "查找" }
+                    MenuItem(on_select = UnsyncCallback::new(move |()| text.show_find())) { {tr("Find")} }
                 }
             }
-            text(class = "editor-status", class:error-text = move || error.with(|error| !error.is_empty())) {{move || {
-                if !error.with(String::is_empty) { error.get() }
-                else if !loaded.get() { "正在打开文件…".into() }
-                else if saving.get() { "正在保存…".into() }
-                else if text.is_dirty() { "有未保存的修改".into() }
-                else { save_message.get() }
-            }}}
+            row(class = "editor-status") {
+                text(class:error-text = move || error.with(|error| !error.is_empty())) {{move || {
+                    if !error.with(String::is_empty) { error.get() }
+                    else if !loaded.get() { {tr("Opening file…")}.into() }
+                    else if saving.get() { {tr("Saving changes…")}.into() }
+                    else if text.is_dirty() { {tr("Unsaved changes")}.into() }
+                    else { save_message.get() }
+                }}}
+                spacer()
+                if move || loaded.get() {
+                    text(class = "muted editor-metrics") {{cursor_metrics}}
+                }
+            }
             Dialog(open = close) {
                 DialogContent(class = "file-dialog", dismiss_on_outside_press = false) {
-                    DialogTitle { "关闭文本编辑器？" }
-                    DialogDescription { "此文件有尚未保存的修改。" }
+                    DialogTitle { {tr("Close text editor?")} }
+                    DialogDescription { {tr("This file has unsaved changes.")} }
                     DialogFooter {
-                        DialogClose(variant = ButtonVariant::Outline) { "继续编辑" }
+                        DialogClose(variant = ButtonVariant::Outline) { {tr("Keep editing")} }
                         Button(variant = ButtonVariant::Destructive, disabled = saving,
-                            on:click = move |_| window.with_value(WindowHandle::close)) { "放弃修改" }
-                        Button(disabled = saving, on:click = move |_| save(true)) { "保存并关闭" }
+                            on:click = move |_| window.with_value(WindowHandle::close)) { {tr("Discard changes")} }
+                        Button(disabled = saving, on:click = move |_| save(true)) { {tr("Save and close")} }
                     }
                 }
             }
         }
+    }
+}
+
+fn cursor_line_col(text: &str, byte_offset: usize) -> (usize, usize, usize) {
+    let at = floor_boundary(text, byte_offset);
+    let prefix = &text[..at];
+    let line = prefix.bytes().filter(|&b| b == b'\n').count() + 1;
+    let line_start = prefix.rfind('\n').map_or(0, |pos| pos + 1);
+    let col = prefix[line_start..].chars().count() + 1;
+    let total = text.bytes().filter(|&b| b == b'\n').count() + 1;
+    (line, col, total)
+}
+
+fn find_match_counts(text: &str, needle: &str, cursor_end: usize) -> (usize, usize) {
+    if needle.is_empty() {
+        return (0, 0);
+    }
+    let mut total = 0usize;
+    let mut current = 0usize;
+    let at = floor_boundary(text, cursor_end);
+    for (start, _) in text.match_indices(needle) {
+        total += 1;
+        if start + needle.len() == at {
+            current = total;
+        }
+    }
+    (current, total)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{cursor_line_col, find_match_counts};
+
+    #[test]
+    fn cursor_line_col_counts_utf8_chars_and_total_lines() {
+        let sample = "alpha\n你好世界\nend";
+        assert_eq!(cursor_line_col(sample, 0), (1, 1, 3));
+        assert_eq!(cursor_line_col(sample, 5), (1, 6, 3));
+        // Right after "你好" (6 bytes after newline at index 5 -> byte 12)
+        assert_eq!(cursor_line_col(sample, 12), (2, 3, 3));
+        assert_eq!(cursor_line_col(sample, sample.len()), (3, 4, 3));
+    }
+
+    #[test]
+    fn find_match_counts_tracks_total_and_selected_occurrence() {
+        let sample = "foo bar foo baz foo";
+        assert_eq!(find_match_counts(sample, "", 0), (0, 0));
+        assert_eq!(find_match_counts(sample, "foo", 3), (1, 3));
+        assert_eq!(find_match_counts(sample, "foo", 11), (2, 3));
+        assert_eq!(find_match_counts(sample, "foo", 19), (3, 3));
+        assert_eq!(find_match_counts(sample, "foo", 5), (0, 3));
     }
 }

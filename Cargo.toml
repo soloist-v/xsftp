@@ -1,12 +1,16 @@
 [workspace]
 resolver = "2"
-members = ["crates/xsftp-core", "crates/xsftp-app", "crates/dioxus-terminal", "crates/xsftp-sftp"]
+members = ["crates/xsftp-core", "crates/xsftp-app", "crates/dioxus-terminal", "crates/xsftp-sftp", "xtask"]
+exclude = ["vendor/conpty"]
 
 [workspace.package]
 edition = "2021"
 license = "MIT"
 version = "0.1.0"
 
+[profile.release]
+strip = "symbols"
+
 [patch.crates-io]
-# Use the same font discovery fixes as the local zgui checkout.
-fontique = { path = "../zgui/vendor/fontique" }
+# Use the font discovery fixes from the same zgui revision as the desktop frontend.
+fontique = { git = "https://github.com/soloist-v/zgui.git", rev = "1de4dd1079809a45aa8da4507c331256a568590e" }

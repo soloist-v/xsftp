@@ -1,262 +1,499 @@
+//! Shared interface translations. Catalog keys are English source messages.
+//! Language is selected once at startup so open editors and terminals keep their state.
+use std::{
+    collections::BTreeMap,
+    sync::{
+        atomic::{AtomicU8, Ordering},
+        OnceLock,
+    },
+};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Language {
+    Chinese,
+    English,
+    Japanese,
+    Korean,
+    French,
+    Spanish,
+}
+
+impl Language {
+    pub const ALL: [Self; 6] = [
+        Self::Chinese,
+        Self::English,
+        Self::Japanese,
+        Self::Korean,
+        Self::French,
+        Self::Spanish,
+    ];
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Chinese => "zh-CN",
+            Self::English => "en",
+            Self::Japanese => "ja",
+            Self::Korean => "ko",
+            Self::French => "fr",
+            Self::Spanish => "es",
+        }
+    }
+    pub const fn native_name(self) -> &'static str {
+        match self {
+            Self::Chinese => "简体中文",
+            Self::English => "English",
+            Self::Japanese => "日本語",
+            Self::Korean => "한국어",
+            Self::French => "Français",
+            Self::Spanish => "Español",
+        }
+    }
+    fn from_tag(tag: &str) -> Option<Self> {
+        match tag
+            .trim()
+            .split(['-', '_', '.', '@'])
+            .next()?
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "zh" => Some(Self::Chinese),
+            "en" => Some(Self::English),
+            "ja" => Some(Self::Japanese),
+            "ko" => Some(Self::Korean),
+            "fr" => Some(Self::French),
+            "es" => Some(Self::Spanish),
+            _ => None,
+        }
+    }
+}
+
+static LANGUAGE: AtomicU8 = AtomicU8::new(Language::English as u8);
+const CATALOGS: [&str; 6] = [
+    include_str!("../locales/zh-CN.json"),
+    include_str!("../locales/en.json"),
+    include_str!("../locales/ja.json"),
+    include_str!("../locales/ko.json"),
+    include_str!("../locales/fr.json"),
+    include_str!("../locales/es.json"),
+];
+fn catalogs() -> &'static [BTreeMap<String, String>; 6] {
+    static CATALOG: OnceLock<[BTreeMap<String, String>; 6]> = OnceLock::new();
+    CATALOG.get_or_init(|| {
+        CATALOGS.map(|catalog| {
+            serde_json::from_str(catalog).expect("valid embedded translation catalog")
+        })
+    })
+}
+fn resolve(preference: &str, system: Option<&str>) -> Language {
+    if preference != "system" && !preference.is_empty() {
+        return Language::from_tag(preference).unwrap_or(Language::English);
+    }
+    system
+        .and_then(|languages| languages.split(':').find_map(Language::from_tag))
+        .unwrap_or(Language::English)
+}
+fn system_language() -> Option<String> {
+    for variable in ["LC_ALL", "LANGUAGE", "LC_MESSAGES", "LANG"] {
+        if let Ok(value) = std::env::var(variable) {
+            if !value.is_empty() {
+                return Some(value);
+            }
+        }
+    }
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Globalization::{GetUserDefaultUILanguage, LCIDToLocaleName};
+        let mut name = [0u16; 85];
+        let count = unsafe {
+            LCIDToLocaleName(
+                u32::from(GetUserDefaultUILanguage()),
+                name.as_mut_ptr(),
+                name.len() as i32,
+                0,
+            )
+        };
+        if count > 1 {
+            return Some(String::from_utf16_lossy(&name[..count as usize - 1]));
+        }
+    }
+    None
+}
+pub fn initialize(preference: &str) {
+    LANGUAGE.store(
+        resolve(preference, system_language().as_deref()) as u8,
+        Ordering::Relaxed,
+    );
+}
+fn language() -> Language {
+    match LANGUAGE.load(Ordering::Relaxed) {
+        0 => Language::Chinese,
+        2 => Language::Japanese,
+        3 => Language::Korean,
+        4 => Language::French,
+        5 => Language::Spanish,
+        _ => Language::English,
+    }
+}
+fn translated(language: Language, source: &'static str) -> &'static str {
+    catalogs()[language as usize]
+        .get(source)
+        .or_else(|| catalogs()[Language::English as usize].get(source))
+        .map(String::as_str)
+        .unwrap_or(source)
+}
+pub fn tr(source: &'static str) -> &'static str {
+    translated(language(), source)
+}
+
+/// Localizes recognized application errors and prompt titles. Callers keep
+/// filenames, subjects and process output outside this function.
+pub fn message(message: &str) -> String {
+    let source = match message {
+        "session name is required" => Some("Enter a session name"),
+        "host is required" | "sftp host is required" => Some("Enter a host"),
+        "username is required" | "sftp username is required" => Some("Enter a username"),
+        "a private key file is required" => Some("Choose a private key file"),
+        "file name is empty" => Some("Enter a file name"),
+        "file name cannot contain path separators" => {
+            Some("A file name cannot contain path separators")
+        }
+        _ => catalogs()[Language::Chinese as usize]
+            .iter()
+            .find(|(_, value)| value.as_str() == message)
+            .map(|(key, _)| key.as_str()),
+    };
+    if let Some(source) = source {
+        return translated(language(), source).to_owned();
+    }
+    if let Some(path) = message.strip_prefix("目录不存在：") {
+        return tf("Directory does not exist: {path}", &[("path", path.into())]);
+    }
+    if let Some(code) = message
+        .strip_prefix("本地终端已退出（")
+        .and_then(|value| value.strip_suffix('）'))
+    {
+        if code.parse::<u32>().is_ok() {
+            return tf("Local terminal exited ({code})", &[("code", code.into())]);
+        }
+    }
+    message.to_owned()
+}
+
+pub fn prompt_context(context: &str) -> String {
+    if let Some(path) = context.strip_prefix("来源：") {
+        tf("Source: {path}", &[("path", path.into())])
+    } else {
+        context.to_owned()
+    }
+}
+
+/// Substitutes named fields once. User filenames and terminal data are never translated
+/// or interpreted as placeholders, even if they contain braces.
+pub fn tf(source: &'static str, values: &[(&str, String)]) -> String {
+    substitute(tr(source), values)
+}
+fn substitute(template: &str, values: &[(&str, String)]) -> String {
+    let mut output = String::with_capacity(template.len());
+    let mut remaining = template;
+    while let Some((prefix, tail)) = remaining.split_once('{') {
+        output.push_str(prefix);
+        let Some((name, rest)) = tail.split_once('}') else {
+            output.push('{');
+            output.push_str(tail);
+            return output;
+        };
+        if let Some((_, value)) = values.iter().find(|(key, _)| *key == name) {
+            output.push_str(value);
+        } else {
+            output.push('{');
+            output.push_str(name);
+            output.push('}');
+        }
+        remaining = rest;
+    }
+    output.push_str(remaining);
+    output
+}
+
+pub fn theme_name(theme: &xsftp_core::Theme) -> &str {
+    if theme.builtin {
+        match theme.id.as_str() {
+            "dark" => tr("Dark"),
+            "light" => tr("Light"),
+            _ => &theme.name,
+        }
+    } else {
+        &theme.name
+    }
+}
+pub fn session_name(session: &xsftp_core::Session) -> &str {
+    if session.is_local() && session.name == "本地" {
+        tr("Local")
+    } else {
+        &session.name
+    }
+}
+
 const STRINGS: &[(&str, &str)] = &[
     ("app.name", "xsftp"),
-    ("menu.main", "菜单"),
-    ("menu.sessions", "会话"),
-    ("menu.settings", "设置"),
-    ("pane.add", "在右侧新增分栏"),
-    ("pane.add_move", "把当前标签页移到右侧新分栏"),
-    ("pane.add_copy", "在右侧新增分栏，打开当前标签页的副本"),
-    ("pane.ghost", "分栏"),
-    ("pane.collapse", "折叠分栏"),
-    ("pane.expand", "展开分栏"),
-    ("menu.theme", "主题"),
-    ("tab.settings", "设置"),
-    ("tab.terminal", "终端"),
-    ("tab.menu", "标签页菜单"),
-    ("tab.open_files", "打开文件浏览"),
-    ("tab.duplicate", "复制标签页"),
-    ("tab.split", "分栏"),
-    ("tab.copy_ip", "复制 IP"),
-    ("browser.open_terminal", "在此打开终端"),
-    ("browser.terminal", "打开终端"),
-    ("monitor.title", "监控状态"),
-    ("monitor.open", "打开服务器状态监控"),
-    ("monitor.close", "关闭监控"),
-    ("monitor.collapse", "折叠监控"),
-    ("monitor.expand", "展开监控"),
-    ("monitor.retry", "立即重新采样"),
-    ("monitor.connecting", "正在连接…"),
-    ("monitor.live", "已连接"),
-    ("monitor.sampling", "等待下一次采样…"),
-    ("monitor.stale", "数据已过期"),
-    ("monitor.interval", "刷新间隔"),
+    ("menu.main", "Menu"),
+    ("menu.sessions", "Sessions"),
+    ("menu.settings", "Settings"),
+    ("pane.add", "Add a pane on the right"),
+    ("pane.add_move", "Move this tab to a new pane on the right"),
+    ("pane.add_copy", "Duplicate this tab in a new pane on the right"),
+    ("pane.ghost", "Pane"),
+    ("pane.collapse", "Collapse pane"),
+    ("pane.expand", "Expand pane"),
+    ("menu.theme", "Theme"),
+    ("tab.settings", "Settings"),
+    ("tab.terminal", "Terminal"),
+    ("tab.menu", "Tab menu"),
+    ("tab.open_files", "Open file browser"),
+    ("tab.duplicate", "Duplicate tab"),
+    ("tab.split", "Pane"),
+    ("tab.copy_ip", "Copy IP"),
+    ("browser.open_terminal", "Open terminal here"),
+    ("browser.terminal", "Open terminal"),
+    ("monitor.title", "Server monitor"),
+    ("monitor.open", "Open server monitor"),
+    ("monitor.close", "Close monitor"),
+    ("monitor.collapse", "Collapse monitor"),
+    ("monitor.expand", "Expand monitor"),
+    ("monitor.retry", "Sample now"),
+    ("monitor.connecting", "Connecting…"),
+    ("monitor.live", "Connected"),
+    ("monitor.sampling", "Waiting for the next sample…"),
+    ("monitor.stale", "Data is outdated"),
+    ("monitor.interval", "Refresh interval"),
     ("monitor.cpu", "CPU"),
-    ("monitor.ram", "内存"),
-    ("monitor.disk", "磁盘容量"),
-    ("monitor.network", "网卡（服务器视角）"),
-    ("monitor.receive", "接收 ↓"),
-    ("monitor.transmit", "发送 ↑"),
-    ("monitor.no_disk", "暂无可用磁盘信息"),
-    ("monitor.no_network", "暂无可用网卡信息"),
-    ("monitor.uptime", "运行时间"),
-    ("browser.run", "运行"),
-    ("browser.run_admin", "管理员运行"),
-    ("terminal.connecting", "正在连接…"),
-    ("terminal.failed", "无法打开终端"),
-    ("terminal.cancelled", "已取消连接"),
-    ("terminal.closed", "连接已关闭"),
-    ("terminal.retry", "按 R 重新连接"),
-    ("terminal.menu_copy", "复制"),
-    ("terminal.menu_copy_all", "复制所有"),
-    ("terminal.menu_paste", "粘贴"),
-    ("terminal.menu_find", "查找"),
-    ("terminal.menu_export", "导出到文件"),
-    ("terminal.export_title", "导出终端内容"),
-    ("terminal.export_saved", "已导出至"),
-    ("terminal.export_failed", "导出失败"),
-    ("terminal.export_no_dialog", "无法打开保存文件窗口：请安装 xdg-desktop-portal（桌面门户）、zenity 或 kdialog"),
-    ("terminal.find_placeholder", "在终端中查找"),
-    ("terminal.find_none", "无结果"),
-    ("terminal.find_previous", "上一个"),
-    ("terminal.find_next", "下一个"),
-    ("terminal.find_close", "关闭"),
-    ("terminal.scrollback", "终端历史记录"),
-    ("terminal.reconnecting", "正在重新连接…"),
-    ("terminal.only_ssh", "只有 SFTP（SSH）会话可以打开终端"),
-    ("terminal.lost", "这个终端已经不存在"),
-    ("tab.local", "本地"),
-    ("browser.back", "后退"),
-    ("browser.go", "进入"),
-    ("browser.up", "上级"),
-    ("browser.root", "根"),
-    ("browser.this_pc", "此电脑"),
-    ("browser.refresh", "刷新"),
-    ("browser.mkdir", "新建文件夹"),
-    ("browser.new_file", "新建文件"),
-    ("browser.new_dir", "新建目录"),
-    ("browser.rename", "重命名"),
-    ("browser.delete", "删除"),
-    ("browser.properties", "属性"),
-    ("browser.copy", "复制"),
-    ("browser.copy_path", "复制路径"),
-    ("browser.copy_name", "复制名称"),
-    ("browser.clipboard_empty", "剪贴板中没有可粘贴的文件"),
-    ("browser.cut", "移动"),
-    ("browser.compress", "压缩"),
-    ("browser.paste", "粘贴"),
-    ("browser.extract", "解压"),
-    ("browser.open", "打开"),
-    ("browser.open_text", "用文本编辑器打开"),
-    ("browser.open_with", "打开方式"),
-    ("browser.download", "下载"),
-    ("browser.download_pick", "选择保存目录"),
-    ("browser.download_no_dialog", "无法打开目录选择窗口：请安装 xdg-desktop-portal（桌面门户）、zenity 或 kdialog"),
-    ("browser.empty", "此目录是空的"),
-    ("browser.loading", "正在读取目录"),
-    ("col.name", "名称"),
-    ("col.size", "大小"),
-    ("col.modified", "修改时间"),
-    ("sessions.title", "会话管理"),
-    ("sessions.new", "新建会话"),
-    ("sessions.save", "保存"),
-    ("sessions.saving", "保存中…"),
-    ("sessions.back", "返回"),
-    ("sessions.close", "关闭会话管理"),
-    ("sessions.terminal", "打开终端"),
-    ("sessions.auth", "认证方式"),
-    ("sessions.edit", "编辑"),
-    ("sessions.delete", "删除会话"),
-    ("sessions.new_title", "新建会话"),
-    ("sessions.edit_title", "编辑会话"),
-    ("sessions.name", "名称"),
-    ("sessions.protocol", "协议"),
-    ("sessions.host", "主机"),
-    ("sessions.port", "端口"),
-    ("sessions.username", "用户名"),
-    ("sessions.home", "Home 目录"),
-    ("sessions.password", "密码"),
-    ("sessions.password_keep", "已保存，留空则不修改"),
-    ("sessions.key", "私钥文件"),
-    ("sessions.pick_key", "选择私钥"),
-    ("sessions.passive", "被动模式"),
-    ("sessions.ftps", "显式 FTPS"),
-    ("sessions.auth_password", "密码"),
-    ("sessions.auth_key", "私钥"),
-    ("sessions.local_hint", "本地会话始终排在第一位，可编辑 Home 目录。SSH 会话可以浏览文件或打开终端。"),
-    ("sessions.edit_local_title", "编辑本地会话"),
-    ("sessions.up", "上移"),
-    ("sessions.down", "下移"),
-    ("sessions.up_tip", "在列表里往前移一位"),
-    ("sessions.down_tip", "在列表里往后移一位"),
-    ("sessions.home_hint_local", "~ 是当前用户的家目录，也可以写成绝对路径或 ~/子目录，目录必须存在。新开的浏览标签和新窗口会从这里开始。"),
-    ("sessions.home_hint_remote", "~ 会在连上之后进入登录用户的家目录，也可以写成绝对路径或 ~/子目录。"),
-    ("sessions.open", "浏览文件"),
-    ("settings.theme", "主题"),
-    ("settings.concurrent", "同时传输数"),
-    ("settings.confirm_delete", "删除前确认"),
-    ("settings.auto_resume", "启动后自动续传"),
-    ("settings.cleanup", "打开文件的临时副本保留天数"),
-    ("settings.save", "保存设置"),
-    ("settings.ios_note", "iOS 后台传输受限，任务在应用位于前台时运行。传输进度记录在本地数据库，下次启动可以继续。"),
-    ("settings.new_theme", "把当前颜色存为新主题"),
-    ("settings.theme_name", "主题名称"),
-    ("tasks.title", "任务"),
-    ("tasks.empty", "没有任务"),
-    ("tasks.pause", "暂停"),
-    ("tasks.resume", "继续"),
-    ("tasks.cancel", "取消"),
-    ("tasks.retry", "重试"),
-    ("tasks.remove", "移除"),
-    ("tasks.clear", "清空列表"),
-    ("tasks.clearing", "清空中…"),
-    ("tasks.clear_tip", "清除已结束的任务；进行中、暂停、等待处理及仍被目录任务依赖的记录会保留"),
-    ("tasks.clear_retained", "这些记录仍被未结束的目录任务使用，暂时无法清除"),
-    ("tasks.from", "来源"),
-    ("tasks.to", "目标"),
-    ("dialog.rename", "重命名"),
-    ("dialog.mkdir", "新建文件夹"),
-    ("dialog.new_file", "新建文件"),
-    ("dialog.delete", "确认删除"),
-    ("dialog.properties", "属性"),
-    ("prop.general", "常规"),
-    ("prop.permissions", "权限"),
-    ("prop.details", "详情"),
-    ("prop.type", "类型"),
-    ("prop.folder", "文件夹"),
-    ("prop.file", "文件"),
-    ("prop.location", "位置"),
-    ("prop.size", "大小"),
-    ("prop.items", "包含"),
-    ("prop.modified", "修改时间"),
-    ("prop.accessed", "访问时间"),
-    ("prop.mode", "权限位"),
-    ("prop.protocol", "协议"),
-    ("perm.access", "访问权限"),
-    ("perm.owner", "所有者"),
-    ("perm.group", "所有组"),
-    ("perm.other", "其他"),
-    ("perm.none", "无权限"),
-    ("perm.custom", "当前"),
-    ("perm.enter", "只能进入"),
-    ("perm.view_dir", "可查看内容"),
-    ("perm.modify_dir", "可查看、修改内容"),
-    ("perm.view_file", "只能查看"),
-    ("perm.modify_file", "可查看并修改"),
-    ("perm.sticky", "只有所有者才能删除或重命名"),
-    ("perm.executable", "可执行"),
-    ("perm.user", "用户"),
-    ("perm.group_name", "用户组"),
-    ("perm.recursive", "应用到所有子文件夹及其内容"),
-    ("perm.loading", "正在读取权限"),
-    ("perm.unavailable", "无法读取 Unix 权限"),
-    ("perm.ftp", "FTP 不能修改 Unix 权限"),
-    ("dialog.compress", "压缩"),
-    ("dialog.compress_name", "压缩包名称"),
-    ("dialog.compress_format", "格式"),
-    ("dialog.compress_dest", "保存到"),
-    ("dialog.extract", "解压"),
-    ("dialog.extract_dest", "解压到"),
-    ("dialog.extract_overwrite", "覆盖已有文件"),
-    ("dialog.cancel", "取消"),
-    ("dialog.ok", "确定"),
-    ("dialog.trust", "信任并连接"),
-    ("dialog.reject", "拒绝"),
-    ("dialog.host_key", "首次连接，请确认服务器主机密钥"),
-    ("dialog.overwrite", "覆盖"),
-    ("dialog.skip", "跳过"),
-    ("dialog.rename_auto", "自动改名"),
-    ("dialog.proceed", "继续"),
-    ("dialog.decline", "放弃"),
-    ("dialog.apply_all", "对本次操作的其余冲突也这样处理"),
-    ("dialog.open_with", "选择打开工具"),
-    ("open.downloading", "正在下载到临时目录"),
-    ("open.cancel", "取消打开"),
-    ("status.queued", "排队"),
-    ("status.running", "进行中"),
-    ("status.paused", "已暂停"),
-    ("status.completed", "完成"),
-    ("status.failed", "失败"),
-    ("status.cancelled", "已取消"),
-    ("status.awaiting", "等待确认"),
-    ("status.skipped", "已跳过"),
-    ("op.copy", "复制"),
-    ("op.move", "移动"),
-    ("op.delete", "删除"),
-    ("op.compress", "压缩"),
-    ("op.extract", "解压"),
-    ("op.overwrite", "保存"),
-    ("op.other", "任务"),
-    ("editor.save", "保存"),
-    ("editor.close", "关闭"),
-    ("editor.fullscreen", "全屏"),
-    ("editor.restore", "还原"),
-    ("editor.saving", "正在保存，请稍候…"),
-    ("editor.saved", "已保存"),
-    ("editor.save_failed", "保存失败"),
-    ("editor.save_cancelled", "保存已取消"),
-    ("editor.undo", "撤销"),
-    ("editor.redo", "重做"),
-    ("editor.cut", "剪切"),
-    ("editor.copy", "复制"),
-    ("editor.paste", "粘贴"),
-    ("editor.select_all", "全选"),
-    ("editor.find", "搜索"),
-    ("editor.find_placeholder", "搜索文本…"),
-    ("editor.find_none", "无匹配"),
-    ("editor.find_case", "区分大小写"),
-    ("editor.find_previous", "上一处（Shift+Enter）"),
-    ("editor.find_next", "下一处（Enter）"),
-    ("editor.find_close", "关闭搜索（Esc）"),
-    ("window.min", "最小化"),
-    ("window.max", "最大化"),
-    ("window.close", "关闭"),
+    ("monitor.ram", "Memory"),
+    ("monitor.disk", "Disk capacity"),
+    ("monitor.network", "Network interfaces (server)"),
+    ("monitor.receive", "Receive ↓"),
+    ("monitor.transmit", "Send ↑"),
+    ("monitor.no_disk", "No disk information available"),
+    ("monitor.no_network", "No network information available"),
+    ("monitor.uptime", "Uptime"),
+    ("browser.run", "Run"),
+    ("browser.run_admin", "Run as administrator"),
+    ("terminal.connecting", "Connecting…"),
+    ("terminal.failed", "Unable to open terminal"),
+    ("terminal.cancelled", "Connection cancelled"),
+    ("terminal.closed", "Connection closed"),
+    ("terminal.retry", "Press R to reconnect"),
+    ("terminal.menu_copy", "Copy"),
+    ("terminal.menu_copy_all", "Copy all"),
+    ("terminal.menu_paste", "Paste"),
+    ("terminal.menu_find", "Find"),
+    ("terminal.menu_export", "Export to file"),
+    ("terminal.export_title", "Export terminal contents"),
+    ("terminal.export_saved", "Exported to"),
+    ("terminal.export_failed", "Export failed"),
+    ("terminal.export_no_dialog", "Cannot open the save dialog: install xdg-desktop-portal, zenity or kdialog"),
+    ("terminal.find_placeholder", "Find in terminal"),
+    ("terminal.find_none", "No results"),
+    ("terminal.find_previous", "Previous"),
+    ("terminal.find_next", "Next"),
+    ("terminal.find_close", "Close"),
+    ("terminal.scrollback", "Terminal scrollback"),
+    ("terminal.reconnecting", "Reconnecting…"),
+    ("terminal.only_ssh", "Only SFTP (SSH) sessions support terminals"),
+    ("terminal.lost", "This terminal no longer exists"),
+    ("tab.local", "Local"),
+    ("browser.back", "Back"),
+    ("browser.go", "Go"),
+    ("browser.up", "Parent directory"),
+    ("browser.root", "Root"),
+    ("browser.this_pc", "This PC"),
+    ("browser.refresh", "Refresh"),
+    ("browser.mkdir", "New folder"),
+    ("browser.new_file", "New file"),
+    ("browser.new_dir", "New directory"),
+    ("browser.rename", "Rename"),
+    ("browser.delete", "Delete"),
+    ("browser.properties", "Properties"),
+    ("browser.copy", "Copy"),
+    ("browser.copy_path", "Copy path"),
+    ("browser.copy_name", "Copy name"),
+    ("browser.clipboard_empty", "No files to paste in the clipboard"),
+    ("browser.cut", "Move"),
+    ("browser.compress", "Compress"),
+    ("browser.paste", "Paste"),
+    ("browser.extract", "Extract"),
+    ("browser.open", "Open"),
+    ("browser.open_text", "Open in text editor"),
+    ("browser.open_with", "Open with"),
+    ("browser.download", "Download"),
+    ("browser.download_pick", "Choose destination folder"),
+    ("browser.download_no_dialog", "Cannot open the folder dialog: install xdg-desktop-portal, zenity or kdialog"),
+    ("browser.empty", "This folder is empty"),
+    ("browser.loading", "Reading directory"),
+    ("col.name", "Name"),
+    ("col.size", "Size"),
+    ("col.modified", "Modified"),
+    ("sessions.title", "Session manager"),
+    ("sessions.new", "New session"),
+    ("sessions.save", "Save"),
+    ("sessions.saving", "Saving…"),
+    ("sessions.back", "Return"),
+    ("sessions.close", "Close session manager"),
+    ("sessions.terminal", "Open terminal"),
+    ("sessions.auth", "Authentication method"),
+    ("sessions.edit", "Edit"),
+    ("sessions.delete", "Delete session"),
+    ("sessions.new_title", "New session"),
+    ("sessions.edit_title", "Edit session"),
+    ("sessions.name", "Name"),
+    ("sessions.protocol", "Protocol"),
+    ("sessions.host", "Host"),
+    ("sessions.port", "Port"),
+    ("sessions.username", "Username"),
+    ("sessions.home", "Home directory"),
+    ("sessions.password", "Password"),
+    ("sessions.password_keep", "Saved; leave blank to keep unchanged"),
+    ("sessions.key", "Private key file"),
+    ("sessions.pick_key", "Choose private key"),
+    ("sessions.passive", "Passive mode"),
+    ("sessions.ftps", "Explicit FTPS"),
+    ("sessions.auth_password", "Password"),
+    ("sessions.auth_key", "Private key"),
+    ("sessions.local_hint", "The local session stays first. Edit its home directory here. SSH sessions support files and terminals."),
+    ("sessions.edit_local_title", "Edit local session"),
+    ("sessions.up", "Move up"),
+    ("sessions.down", "Move down"),
+    ("sessions.up_tip", "Move one position up"),
+    ("sessions.down_tip", "Move one position down"),
+    ("sessions.home_hint_local", "~ is your home directory. You can also use an absolute path or ~/subfolder. The directory must exist. New tabs and windows start here."),
+    ("sessions.home_hint_remote", "~ opens the remote login user's home directory. Absolute paths and ~/subfolder are also supported."),
+    ("sessions.open", "Browse files"),
+    ("settings.theme", "Theme"),
+    ("settings.concurrent", "Concurrent transfers"),
+    ("settings.confirm_delete", "Confirm before deleting"),
+    ("settings.auto_resume", "Resume transfers on startup"),
+    ("settings.cleanup", "Days to keep temporary file copies"),
+    ("settings.save", "Save settings"),
+    ("settings.ios_note", "iOS limits background transfers. Tasks run while the app is in the foreground. Progress is saved locally and can resume next time."),
+    ("settings.new_theme", "Save current colors as a new theme"),
+    ("settings.theme_name", "Theme name"),
+    ("tasks.title", "Tasks"),
+    ("tasks.empty", "No tasks"),
+    ("tasks.pause", "Pause"),
+    ("tasks.resume", "Resume"),
+    ("tasks.cancel", "Cancel"),
+    ("tasks.retry", "Retry"),
+    ("tasks.remove", "Remove"),
+    ("tasks.clear", "Clear list"),
+    ("tasks.clearing", "Clearing…"),
+    ("tasks.clear_tip", "Clear finished tasks; active, paused, pending and dependent tasks are kept"),
+    ("tasks.clear_retained", "These records are still needed by unfinished folder tasks"),
+    ("tasks.from", "Source"),
+    ("tasks.to", "Destination"),
+    ("dialog.rename", "Rename"),
+    ("dialog.mkdir", "New folder"),
+    ("dialog.new_file", "New file"),
+    ("dialog.delete", "Confirm deletion"),
+    ("dialog.properties", "Properties"),
+    ("prop.general", "General"),
+    ("prop.permissions", "Permissions"),
+    ("prop.details", "Details"),
+    ("prop.type", "Type"),
+    ("prop.folder", "Folder"),
+    ("prop.file", "File"),
+    ("prop.location", "Location"),
+    ("prop.size", "Size"),
+    ("prop.items", "Contents"),
+    ("prop.modified", "Modified"),
+    ("prop.accessed", "Accessed"),
+    ("prop.mode", "Permission bits"),
+    ("prop.protocol", "Protocol"),
+    ("perm.access", "Access permissions"),
+    ("perm.owner", "Owner"),
+    ("perm.group", "Group"),
+    ("perm.other", "Others"),
+    ("perm.none", "No permissions"),
+    ("perm.custom", "Current"),
+    ("perm.enter", "Enter only"),
+    ("perm.view_dir", "View contents"),
+    ("perm.modify_dir", "View and modify contents"),
+    ("perm.view_file", "Read only"),
+    ("perm.modify_file", "Read and write"),
+    ("perm.sticky", "Only owners may delete or rename"),
+    ("perm.executable", "Executable"),
+    ("perm.user", "User"),
+    ("perm.group_name", "User group"),
+    ("perm.recursive", "Apply to all subfolders and their contents"),
+    ("perm.loading", "Reading permissions"),
+    ("perm.unavailable", "Unable to read Unix permissions"),
+    ("perm.ftp", "FTP cannot change Unix permissions"),
+    ("dialog.compress", "Compress"),
+    ("dialog.compress_name", "Archive name"),
+    ("dialog.compress_format", "Format"),
+    ("dialog.compress_dest", "Save to"),
+    ("dialog.extract", "Extract"),
+    ("dialog.extract_dest", "Extract to"),
+    ("dialog.extract_overwrite", "Overwrite existing files"),
+    ("dialog.cancel", "Cancel"),
+    ("dialog.ok", "OK"),
+    ("dialog.trust", "Trust and connect"),
+    ("dialog.reject", "Reject"),
+    ("dialog.host_key", "First connection: verify the server host key"),
+    ("dialog.overwrite", "Overwrite"),
+    ("dialog.skip", "Skip"),
+    ("dialog.rename_auto", "Rename automatically"),
+    ("dialog.proceed", "Resume"),
+    ("dialog.decline", "Decline"),
+    ("dialog.apply_all", "Apply this choice to remaining conflicts"),
+    ("dialog.open_with", "Choose application"),
+    ("open.downloading", "Downloading to a temporary folder"),
+    ("open.cancel", "Cancel opening"),
+    ("status.queued", "Queued"),
+    ("status.running", "Running"),
+    ("status.paused", "Paused"),
+    ("status.completed", "Completed"),
+    ("status.failed", "Failed"),
+    ("status.cancelled", "Cancelled"),
+    ("status.awaiting", "Awaiting confirmation"),
+    ("status.skipped", "Skipped"),
+    ("op.copy", "Copy"),
+    ("op.move", "Move"),
+    ("op.delete", "Delete"),
+    ("op.compress", "Compress"),
+    ("op.extract", "Extract"),
+    ("op.overwrite", "Save"),
+    ("op.other", "Tasks"),
+    ("editor.save", "Save"),
+    ("editor.close", "Close"),
+    ("editor.fullscreen", "Fullscreen"),
+    ("editor.restore", "Restore"),
+    ("editor.saving", "Saving, please wait…"),
+    ("editor.saved", "Saved"),
+    ("editor.save_failed", "Save failed"),
+    ("editor.save_cancelled", "Save cancelled"),
+    ("editor.undo", "Undo"),
+    ("editor.redo", "Redo"),
+    ("editor.cut", "Cut"),
+    ("editor.copy", "Copy"),
+    ("editor.paste", "Paste"),
+    ("editor.select_all", "Select all"),
+    ("editor.find", "Search"),
+    ("editor.find_placeholder", "Search text…"),
+    ("editor.find_none", "No matches"),
+    ("editor.find_case", "Case sensitive"),
+    ("editor.find_previous", "Previous match (Shift+Enter)"),
+    ("editor.find_next", "Next match (Enter)"),
+    ("editor.find_close", "Close search (Esc)"),
+    ("window.min", "Minimize"),
+    ("window.max", "Maximize"),
+    ("window.restore", "Restore"),
+    ("window.close", "Close"),
 ];
 
 pub fn t(key: &str) -> &'static str {
     STRINGS
         .iter()
         .find(|(name, _)| *name == key)
-        .map(|(_, value)| *value)
+        .map(|(_, source)| tr(source))
         .unwrap_or("…")
 }
 
@@ -296,5 +533,163 @@ pub fn status_label(status: &str) -> &'static str {
         "awaiting" | "conflict" => t("status.awaiting"),
         "skipped" => t("status.skipped"),
         _ => t("status.queued"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    fn fields(mut value: &str) -> BTreeSet<&str> {
+        let mut result = BTreeSet::new();
+        while let Some((_, tail)) = value.split_once('{') {
+            let (name, rest) = tail
+                .split_once('}')
+                .expect("closed translation placeholder");
+            assert!(
+                !name.is_empty()
+                    && name
+                        .chars()
+                        .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+            );
+            result.insert(name);
+            value = rest;
+        }
+        result
+    }
+
+    #[test]
+    fn all_six_catalogs_have_the_same_messages_and_placeholders() {
+        let base = &catalogs()[Language::English as usize];
+        assert!(base.len() >= 400);
+        for language in Language::ALL {
+            let catalog = &catalogs()[language as usize];
+            assert_eq!(
+                catalog.keys().collect::<Vec<_>>(),
+                base.keys().collect::<Vec<_>>(),
+                "{}",
+                language.code()
+            );
+            for (key, value) in catalog {
+                assert!(!value.trim().is_empty(), "{}: {key}", language.code());
+                assert_eq!(fields(key), fields(value), "{}: {key}", language.code());
+            }
+        }
+        for (key, source) in STRINGS {
+            assert!(base.contains_key(*source), "legacy key {key}");
+        }
+    }
+
+    #[test]
+    fn language_tags_and_preferences_resolve_without_changing_settings() {
+        for (tag, expected) in [
+            ("zh_CN.UTF-8", Language::Chinese),
+            ("EN-gb", Language::English),
+            ("ja_JP.UTF-8", Language::Japanese),
+            ("ko-KR", Language::Korean),
+            ("fr_CA@euro", Language::French),
+            ("es-MX", Language::Spanish),
+        ] {
+            assert_eq!(resolve("system", Some(tag)), expected);
+            assert_eq!(resolve(tag, Some("en-US")), expected);
+        }
+        assert_eq!(resolve("es", Some("zh-CN")), Language::Spanish);
+        assert_eq!(resolve("system", Some("C.UTF-8")), Language::English);
+        assert_eq!(resolve("system", Some("pt-BR")), Language::English);
+        assert_eq!(
+            resolve("system", Some("de_DE:ko_KR:en_US")),
+            Language::Korean
+        );
+        assert_eq!(resolve("system", None), Language::English);
+        assert_eq!(
+            resolve("unknown-future-language", Some("ja-JP")),
+            Language::English
+        );
+        assert_eq!(
+            translated(Language::French, "Missing future message"),
+            "Missing future message"
+        );
+    }
+
+    #[test]
+    fn filenames_and_paths_are_substituted_once_and_kept_literal() {
+        let filename = "文件 {count} '日本語' 한국어";
+        for language in Language::ALL {
+            let text = substitute(
+                translated(language, "Delete {count} items: {names}{more}"),
+                &[
+                    ("count", "3".into()),
+                    ("names", filename.into()),
+                    ("more", "".into()),
+                ],
+            );
+            assert!(text.contains(filename), "{}: {text}", language.code());
+            assert!(!text.contains("{names}"));
+        }
+        assert_eq!(
+            substitute("{b} / {a}", &[("a", "{b}".into()), ("b", "x".into())]),
+            "x / {b}"
+        );
+    }
+
+    #[test]
+    fn backend_prompts_and_errors_keep_embedded_paths_literal() {
+        assert_eq!(message("session name is required"), "Enter a session name");
+        assert_eq!(message("目标已存在"), "Destination already exists");
+        assert_eq!(
+            message("本地终端已退出（17）"),
+            "Local terminal exited (17)"
+        );
+        assert_eq!(
+            message("目录不存在：/日本語/{path}"),
+            "Directory does not exist: /日本語/{path}"
+        );
+        assert_eq!(
+            prompt_context("来源：/한국어/{path}"),
+            "Source: /한국어/{path}"
+        );
+        assert_eq!(message("external error: 日本語"), "external error: 日本語");
+    }
+
+    #[test]
+    fn native_interface_and_platform_dialogs_only_reference_catalog_messages() {
+        for source in [
+            include_str!("native/browser.rs"),
+            include_str!("native/dialogs.rs"),
+            include_str!("native/editor.rs"),
+            include_str!("native/mod.rs"),
+            include_str!("native/monitor.rs"),
+            include_str!("native/sessions.rs"),
+            include_str!("native/settings.rs"),
+            include_str!("native/state.rs"),
+            include_str!("native/tasks.rs"),
+            include_str!("native/terminal.rs"),
+            include_str!("native/workspace.rs"),
+            include_str!("format.rs"),
+            include_str!("platform/desktop.rs"),
+        ] {
+            for marker in ["tr(", "tf("] {
+                for (index, _) in source.match_indices(marker) {
+                    if source[..index]
+                        .chars()
+                        .next_back()
+                        .is_some_and(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+                    {
+                        continue;
+                    }
+                    let tail = &source[index + marker.len()..];
+                    let message = serde_json::Deserializer::from_str(tail.trim_start())
+                        .into_iter::<String>()
+                        .next()
+                        .unwrap()
+                        .unwrap();
+                    assert!(
+                        catalogs()[Language::English as usize].contains_key(&message),
+                        "missing: {message}"
+                    );
+                }
+            }
+        }
     }
 }

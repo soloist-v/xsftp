@@ -1,3 +1,4 @@
+use crate::i18n::{tf, tr};
 use std::collections::BTreeSet;
 use std::sync::atomic::AtomicU64;
 
@@ -6,6 +7,7 @@ use xsftp_core::{
     paths, ClipItem, ClipOp, DirEntry, Error, Session, LOCAL_SESSION_ID, PROTOCOL_FTP,
     PROTOCOL_SFTP,
 };
+use zgui::geom::{Css, CssPx, Rect};
 use zgui::prelude::*;
 use zgui::reactive::ArcRwSignal;
 use zgui::vocab::PointerButton;
@@ -13,16 +15,16 @@ use zgui_ui::prelude::*;
 use zgui_ui_icons::prelude::*;
 use zgui_ui_icons::set::{
     arrow::{ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP},
-    ui::ELLIPSIS,
+    mark::CROSS,
+    ui::SEARCH,
 };
 use zgui_ui_primitives::Binding;
 
 use super::{
     dialogs::{copy_text, FileAction, FileDialog},
-    editor::EditRequest,
+    editor::{self, EditRequest},
     file_icon::glyph,
     history::{entry_left_behind, NavHistory},
-    monitor,
     state::{verify_host, Tab, Workbench},
 };
 use crate::file_icon::{kind_for, FileIconKind};
@@ -32,7 +34,15 @@ use crate::platform::{
     Opener,
 };
 
+mod columns;
+mod drag;
+mod marquee;
+use columns::{ColumnHeaderProps, ColumnWidths};
+pub(super) use drag::FileDrag;
+pub(super) use marquee::Marquee;
+
 const ROW_HEIGHT: f32 = 32.0;
+const DRAG_DISTANCE: f32 = 4.0;
 const COPY: zgui_ui_icons::IconData = zgui_ui_icons::IconData::new(
     "copy",
     24.0,
@@ -44,15 +54,10 @@ const RELOAD: zgui_ui_icons::IconData = zgui_ui_icons::IconData::new(
     24.0,
     "M19 7V3H21V11H13V9H17.8A7 7 0 1 0 18 15H20.2A9 9 0 1 1 19 7Z",
 );
-const SHELL: zgui_ui_icons::IconData = zgui_ui_icons::IconData::new(
-    "shell",
+const FOLDER_ADD: IconData = IconData::new(
+    "folder-add",
     24.0,
-    "M2 3H22V21H2Z M4 5V19H20V5Z M6 8L10 12L6 16L7.5 17.5L13 12L7.5 6.5Z M12 15H18V17H12Z",
-);
-const PULSE: zgui_ui_icons::IconData = zgui_ui_icons::IconData::new(
-    "pulse",
-    24.0,
-    "M2 11H6L9 5L13 16L16 9L18 11H22V13H17L16.6 12.6L13 21L9 10L7.2 13H2Z",
+    "M2 5H10L12 7H22V20H2Z M11 9V12H8V14H11V17H13V14H16V12H13V9Z",
 );
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -79,7 +84,9 @@ pub(super) struct BrowserState {
     chosen: ArcRwSignal<BTreeSet<String>>,
     anchor: ArcRwSignal<Option<usize>>,
     order: ArcRwSignal<(Sort, bool)>,
+    columns: ArcRwSignal<ColumnWidths>,
     scroll: ArcRwSignal<f32>,
+    mounted: ArcRwSignal<Option<Browser>>,
 }
 
 impl BrowserState {
@@ -91,7 +98,9 @@ impl BrowserState {
             chosen: ArcRwSignal::new(BTreeSet::new()),
             anchor: ArcRwSignal::new(None),
             order: ArcRwSignal::new((Sort::Name, true)),
+            columns: ArcRwSignal::new(ColumnWidths::default()),
             scroll: ArcRwSignal::new(0.0),
+            mounted: ArcRwSignal::new(None),
         }
     }
 }
@@ -107,7 +116,11 @@ struct Browser {
     chosen: RwSignal<BTreeSet<String>>,
     anchor: RwSignal<Option<usize>>,
     order: RwSignal<(Sort, bool)>,
+    columns: RwSignal<ColumnWidths>,
     scroll: RwSignal<f32>,
+    filter: RwSignal<String, LocalStorage>,
+    filter_open: RwSignal<bool>,
+    filter_input: NodeRef,
     sort_rows: Memo<Vec<usize>>,
     requested: RwSignal<(u64, Navigation), LocalStorage>,
 
@@ -116,21 +129,33 @@ struct Browser {
     error: RwSignal<Option<String>, LocalStorage>,
     viewport: NodeRef,
     viewport_focus: NodeRef,
+    drag: FileDrag,
+    marquee: Marquee,
+    marquee_box: RwSignal<Option<Rect<CssPx, Css>>>,
 }
 
 impl Browser {
     fn new(app: Workbench, tab: Tab, session: Session) -> Self {
         let initial = tab.path.get_untracked();
         let saved = tab.browser.clone().expect("browser tab state");
+        let mounted = saved.mounted;
         let listing = RwSignal::from(saved.listing);
         let order = RwSignal::from(saved.order);
+        let filter = RwSignal::new_local(String::new());
+        let filter_open = RwSignal::new(false);
+        let filter_input = NodeRef::new();
         let sort_rows = Memo::new(move |_| {
             let (sort, ascending) = order.get();
+            let needle = filter.with(|value| value.trim().to_lowercase());
             listing.with(|listing| {
                 let Some((_, items)) = listing else {
                     return Vec::new();
                 };
-                let mut indexes: Vec<_> = (0..items.len()).collect();
+                let mut indexes: Vec<_> = (0..items.len())
+                    .filter(|&i| {
+                        needle.is_empty() || items[i].name.to_lowercase().contains(&needle)
+                    })
+                    .collect();
                 indexes.sort_by(|&a, &b| {
                     let (a, b) = (&items[a], &items[b]);
                     b.is_dir.cmp(&a.is_dir).then_with(|| {
@@ -150,6 +175,10 @@ impl Browser {
             app,
             listing,
             order,
+            columns: saved.columns.into(),
+            filter,
+            filter_open,
+            filter_input,
             sort_rows,
             tab: StoredValue::new_local(tab),
             session: StoredValue::new_local(session),
@@ -165,6 +194,9 @@ impl Browser {
             error: RwSignal::new_local(None),
             viewport: NodeRef::new(),
             viewport_focus: NodeRef::new(),
+            drag: FileDrag::current(),
+            marquee: Marquee::current(),
+            marquee_box: RwSignal::new(None),
         };
         let (pane, id) = state.tab.with_value(|tab| (tab.pane, tab.id.clone()));
         let cached_revision = state
@@ -182,6 +214,8 @@ impl Browser {
             let mounted = state.viewport.get().is_some();
             if visible && mounted {
                 load.send_replace(Some((sequence, revision, navigation, state.busy.get())));
+            } else {
+                state.marquee.finish_browser(state);
             }
         });
         spawn_local(async move {
@@ -205,7 +239,15 @@ impl Browser {
                 }
             }
         });
+        mounted.set(Some(state));
         on_cleanup_local(move || {
+            state.marquee.finish_browser(state);
+            // Moving a tab can mount its new viewport before disposing of the old one.
+            mounted.update(|current| {
+                if current.is_some_and(|browser| browser.viewport == state.viewport) {
+                    *current = None;
+                }
+            });
             state.ticket.try_update_value(|slot| {
                 if let Some(token) = slot.take() {
                     token.cancel();
@@ -216,10 +258,29 @@ impl Browser {
     }
 
     fn request(self, navigation: Navigation) {
+        if matches!(navigation, Navigation::Go(_) | Navigation::Back(_)) {
+            self.filter.set(String::new());
+            self.filter_open.set(false);
+        }
         self.requested.update(|(sequence, request)| {
             *sequence = sequence.wrapping_add(1);
             *request = navigation;
         });
+    }
+
+    fn show_filter(self) {
+        self.filter_open.set(true);
+        let input = self.filter_input;
+        spawn_local(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(24)).await;
+            input.focus();
+        });
+    }
+
+    fn close_filter(self) {
+        self.filter.set(String::new());
+        self.filter_open.set(false);
+        self.viewport_focus.focus();
     }
 
     fn path(self) -> String {
@@ -272,6 +333,7 @@ impl Browser {
             self.busy.set(false);
             match result {
                 Ok((path, entries)) => {
+                    self.marquee.finish_browser(self);
                     let moved = path != current;
                     let left = if moved {
                         self.history.update(|history| match navigation {
@@ -315,8 +377,12 @@ impl Browser {
                         self.scroll_to(offset);
                     }
                 }
-                Err(Error::Cancelled) => self.error.set(Some("已取消连接".into())),
-                Err(error) => self.error.set(Some(error.to_string())),
+                Err(Error::Cancelled) => {
+                    self.error.set(Some({ tr("Connection cancelled") }.into()))
+                }
+                Err(error) => self
+                    .error
+                    .set(Some(crate::i18n::message(&error.to_string()))),
             }
         });
     }
@@ -486,7 +552,7 @@ impl Browser {
                         core.import_local_paths(&paths, &id, &dir).await?;
                     }
                     Contents::Internal => core.paste(&id, &dir).await?,
-                    Contents::Empty => return Err(Error::message("剪贴板中没有文件")),
+                    Contents::Empty => return Err(Error::message(tr("No files in the clipboard"))),
                 }
                 Ok(())
             },
@@ -573,7 +639,7 @@ impl Browser {
         );
     }
 
-    fn open_ssh(self, startup: Option<String>) {
+    fn open_terminal(self, startup: Option<String>) {
         let session = self.session.get_value();
         let pane = self.tab.with_value(|tab| tab.pane);
         self.app.open_terminal(pane, &session, self.path(), startup);
@@ -581,10 +647,13 @@ impl Browser {
 
     fn edit(self, entry: DirEntry) {
         if !entry.is_dir {
-            self.app.edit.set(Some(EditRequest {
-                session: self.session.with_value(|session| session.id.clone()),
-                path: entry.path,
-            }));
+            editor::open(
+                self.app,
+                EditRequest {
+                    session: self.session.with_value(|session| session.id.clone()),
+                    path: entry.path,
+                },
+            );
         }
     }
 
@@ -599,7 +668,7 @@ impl Browser {
         let core = self.app.core();
         self.app.run(
             async move {
-                let Some(dir) = platform::pick_folder("选择下载位置")
+                let Some(dir) = platform::pick_folder(tr("Choose download location"))
                     .await
                     .map_err(Error::message)?
                 else {
@@ -652,6 +721,8 @@ impl Browser {
         let primary = event.modifiers.control() || event.modifiers.meta();
         if primary && key.eq_ignore_ascii_case("a") {
             self.select_all();
+        } else if primary && key.eq_ignore_ascii_case("f") {
+            self.show_filter();
         } else if primary && key.eq_ignore_ascii_case("c") {
             self.copy(ClipOp::Copy);
         } else if primary && key.eq_ignore_ascii_case("x") {
@@ -667,8 +738,14 @@ impl Browser {
                 "F5" => self.request(Navigation::Reconnect),
                 "Backspace" => self.back(),
                 "Escape" => {
-                    self.chosen.update(|chosen| chosen.clear());
-                    self.anchor.set(None);
+                    if self.filter_open.get_untracked()
+                        || !self.filter.with_untracked(String::is_empty)
+                    {
+                        self.close_filter();
+                    } else {
+                        self.chosen.update(|chosen| chosen.clear());
+                        self.anchor.set(None);
+                    }
                 }
                 "Enter" => {
                     if let Some(entry) = self.selected().into_iter().next() {
@@ -740,71 +817,113 @@ fn clip_items(id: &str, entries: &[DirEntry]) -> Vec<ClipItem> {
 pub fn Directory(tab: Tab) -> impl IntoView {
     let app = Workbench::current();
     let Some(session) = app.app.session(&tab.session) else {
-        return AnyView::new(view! { box(class = "empty-state") { "此会话已删除" } });
+        return AnyView::new(
+            view! { box(class = "empty-state") { {tr("This session was deleted")} } },
+        );
     };
-    let is_ssh = session.protocol == PROTOCOL_SFTP;
     let pane = tab.pane;
     let browser = Browser::new(app, tab, session);
+    let header_viewport = NodeRef::new();
+    let position = browser.viewport.observe_scroll();
+    super::track(move || {
+        let position = position.get();
+        if header_viewport.get().is_some() {
+            header_viewport.scroll_to(
+                ScrollTarget::Offset(zgui::geom::Point::new(
+                    position.offset.x,
+                    zgui::geom::DevicePx(0.0),
+                )),
+                ScrollBehavior::Instant,
+            );
+        }
+    });
+    let scrollbars = columns::ListScrollbars::new(browser.viewport);
+    let column_styles = columns::styles(browser.columns);
     let count = Signal::derive_local(move || browser.sort_rows.with(Vec::len));
+    let total_count = Signal::derive_local(move || {
+        browser
+            .listing
+            .with(|listing| listing.as_ref().map_or(0, |(_, items)| items.len()))
+    });
+    let has_filter = move || !browser.filter.with(|value| value.trim().is_empty());
     let menu_on_name = RwSignal::new_local(false);
     let can_back = Signal::derive_local(move || !browser.history.with(NavHistory::can_go_back));
     let address = Binding::controlled(
         Signal::derive_local(move || browser.address.get()),
         move |value| browser.address.set(value),
     );
-    let name = Signal::derive_local(move || browser.tab.with_value(|tab| tab.title(app.app)));
     AnyView::new(view! {
-        column(class = "directory",
+        column(class = "directory", {..column_styles},
             on:drop = move |event| {
                 app.focused.set(pane);
                 browser.import(event.paths.clone());
             }
         ) {
-            row(class = "directory-tools") {
-                text(class = "location-label") {{move || name.get()}}
-                spacer()
-                Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost,
-                    on:click = move |_| browser.command(FileAction::Mkdir)
-                ) { "新建文件夹" }
-                if move || is_ssh {
-                    Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = "打开终端", a11y:label = "打开终端",
-                        on:click = move |_| browser.open_ssh(None)
-                    ) { Icon(icon = SHELL, size = IconSize::Sm) }
-                    Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = "监控状态", a11y:label = "监控状态",
-                        on:click = move |_| monitor::open(app, browser.session.get_value())
-                    ) { Icon(icon = PULSE, size = IconSize::Sm) }
-                }
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = "重新连接并刷新", a11y:label = "刷新",
-                    on:click = move |_| browser.request(Navigation::Reconnect)
-                ) { Icon(icon = RELOAD, size = IconSize::Sm) }
-                DropdownMenu {
-                    DropdownMenuTrigger(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = "目录操作") {
-                        Icon(icon = ELLIPSIS, size = IconSize::Sm)
-                    }
-                    DropdownMenuContent { FileMenu(browser = browser) }
-                }
-            }
             row(class = "address-bar") {
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = "后退", a11y:label = "后退",
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("Back")}, a11y:label = {tr("Back")},
                     disabled = can_back, on:click = move |_| browser.back()
                 ) { Icon(icon = ARROW_LEFT, size = IconSize::Sm) }
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = "向上", a11y:label = "向上",
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("Up")}, a11y:label = {tr("Up")},
                     on:click = move |_| browser.up()
                 ) { Icon(icon = ARROW_UP, size = IconSize::Sm) }
-                Input(value = address, label = "地址", class = "address",
+                Input(value = address, label = {tr("Address")}, class = "address",
                     on:key_down = move |event| if matches!(event.key.as_str(), Some("Enter")) {
                         browser.go_address();
                         event.prevent_default();
                     }
                 )
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Outline, attr:title = "前往地址", a11y:label = "前往地址",
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Outline, attr:title = {tr("Go to address")}, a11y:label = {tr("Go to address")},
                     on:click = move |_| browser.go_address()
                 ) { Icon(icon = ARROW_RIGHT, size = IconSize::Sm) }
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("Filter current directory (Ctrl+F)")}, a11y:label = {tr("Filter current directory")},
+                    on:click = move |_| if browser.filter_open.get_untracked() { browser.close_filter() } else { browser.show_filter() }
+                ) { Icon(icon = SEARCH, size = IconSize::Sm) }
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("New folder")}, a11y:label = {tr("New folder")},
+                    on:click = move |_| browser.command(FileAction::Mkdir)
+                ) { Icon(icon = FOLDER_ADD, size = IconSize::Sm) }
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("Reconnect and refresh")}, a11y:label = {tr("Refresh")},
+                    on:click = move |_| browser.request(Navigation::Reconnect)
+                ) { Icon(icon = RELOAD, size = IconSize::Sm) }
             }
-            row(class = "file-columns") {
-                SortHeader(browser = browser, column = Sort::Name, label = "名称", class = "file-name")
-                SortHeader(browser = browser, column = Sort::Size, label = "大小", class = "file-size")
-                SortHeader(browser = browser, column = Sort::Modified, label = "修改时间", class = "file-date")
+            if move || browser.filter_open.get() {
+                row(class = "file-filter-bar") {
+                    Input(value = browser.filter, node_ref = browser.filter_input,
+                        label = {tr("Filter current directory")}, placeholder = {tr("Filter this folder by filename…")}, class = "address",
+                        on:key_down = move |event| match event.key.as_str() {
+                            Some("Escape") => { browser.close_filter(); event.prevent_default(); }
+                            Some("Enter") => { browser.viewport_focus.focus(); event.prevent_default(); }
+                            _ => {}
+                        }
+                    )
+                    text(class = "muted") {{move || format!("{} / {}", count.get(), total_count.get())}}
+                    Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("Close filter")}, a11y:label = {tr("Close filter")},
+                        on:click = move |_| browser.close_filter()
+                    ) { Icon(icon = CROSS, size = IconSize::Sm) }
+                }
+            }
+            box(class = "file-columns-viewport", node_ref = header_viewport,
+                on:wheel = move |event| {
+                    let delta = event.delta.to_pixels(zgui::geom::CssPx(ROW_HEIGHT));
+                    let scale = browser.viewport.scale();
+                    browser.viewport.scroll_to(
+                        ScrollTarget::By(zgui::geom::Point::new(zgui::geom::DevicePx(delta.width.0 * scale), zgui::geom::DevicePx(delta.height.0 * scale))),
+                        ScrollBehavior::Instant,
+                    );
+                    event.prevent_default();
+                },
+                style:width = move || {
+                    let width = position.get().scrollport.width.0 / browser.viewport.scale().max(0.01);
+                    Some(if width > 0.0 { format!("{width}px") } else { "100%".into() })
+                }
+            ) {
+                row(class = "file-columns") {
+                    ColumnHeader(browser = browser, column = Sort::Name, label = {tr("Name")}, class = "file-name")
+                    ColumnHeader(browser = browser, column = Sort::Size, label = {tr("Size")}, class = "file-size")
+                    ColumnHeader(browser = browser, column = Sort::Modified, label = {tr("Modified")}, class = "file-date")
+                }
+            }
+            if move || browser.busy.get() {
+                box(class = "directory-loading-bar", a11y:hidden = true) {}
             }
             ContextMenu {
                 ContextMenuTrigger(class = "files-region",
@@ -814,69 +933,91 @@ pub fn Directory(tab: Tab) -> impl IntoView {
                     },
                     on:context_menu:capture = move |_| menu_on_name.set(false)
                 ) {
-                    box(class = "file-focus", node_ref = browser.viewport_focus, tabindex = Focus::Sequential,
+                    box(class = "file-focus", class:loading = move || browser.busy.get(),
+                        node_ref = browser.viewport_focus, tabindex = Focus::Sequential,
                         on:key_down = move |event| browser.key(event)) {
-                    VirtualList(count = count, row_size = ROW_HEIGHT, node_ref = browser.viewport, class = "file-list",
-                        label = "文件列表",
-                        on:pointer_down = move |_| browser.viewport_focus.focus(),
-                        on:scroll = move |event| browser.scroll.set(event.offset.y.0),
-                        row = move |index: usize| view! { FileRow(browser = browser, index = index, menu_on_name = menu_on_name) }
-                    )
+                        VirtualList(count = count, row_size = ROW_HEIGHT, node_ref = browser.viewport, class = "file-list",
+                            label = {tr("File list")},
+                            on:pointer_down:capture = move |event| {
+                                if scrollbars.press(event) {
+                                    event.capture_pointer();
+                                    event.prevent_default();
+                                    event.stop_immediate_propagation();
+                                }
+                            },
+                            on:pointer_move:capture = move |event| {
+                                if scrollbars.advance(event) {
+                                    event.prevent_default();
+                                    event.stop_immediate_propagation();
+                                }
+                            },
+                            on:pointer_up:capture = move |event| {
+                                if scrollbars.finish(event.id) {
+                                    event.release_pointer();
+                                    event.prevent_default();
+                                    event.stop_immediate_propagation();
+                                }
+                            },
+                            on:pointer_cancel = move |event| {
+                                if scrollbars.finish(event.id) { event.release_pointer(); }
+                            },
+                            on:pointer_down = move |event| {
+                                browser.viewport_focus.focus();
+                                browser.marquee.arm(browser, event, event.modifiers);
+                            },
+                            on:pointer_up = move |event| browser.drag.drop_on(browser, event, || None),
+                            on:scroll = move |event| {
+                                let offset = event.offset.y.0;
+                                browser.scroll.set(offset);
+                                browser.marquee.scrolled(browser, offset);
+                            },
+                            row = move |index: usize| view! { FileRow(browser = browser, index = index, menu_on_name = menu_on_name) }
+                        )
+                        if move || browser.marquee_box.with(Option::is_some) {
+                            box(class = "file-selection-box", a11y:hidden = true,
+                                style:left = move || browser.marquee_box.get().map(|rect| format!("{}px", rect.left().0)),
+                                style:top = move || browser.marquee_box.get().map(|rect| format!("{}px", rect.top().0)),
+                                style:width = move || browser.marquee_box.get().map(|rect| format!("{}px", rect.width().0.max(1.0))),
+                                style:height = move || browser.marquee_box.get().map(|rect| format!("{}px", rect.height().0.max(1.0)))
+                            )
+                        }
                     }
                     if move || browser.error.with(Option::is_some) {
                         column(class = "file-message") {
                             text(class = "error-text") {{move || browser.error.get().unwrap_or_default()}}
                             Button(variant = ButtonVariant::Outline, size = ButtonSize::Sm,
                                 on:click = move |_| browser.request(Navigation::Reconnect)
-                            ) { "重新连接" }
+                            ) { {tr("Reconnect")} }
                         }
                     } else {
                         if move || count.get() == 0 && !browser.busy.get() {
-                            text(class = "file-message") { "文件夹为空" }
+                            text(class = "file-message") {{move || if has_filter() { tr("No matching files") } else { tr("Folder is empty") }}}
                         }
                     }
                 }
                 ContextMenuContent { FileMenu(browser = browser, use_selection = menu_on_name) }
             }
             row(class = "directory-footer") {
-                text {{move || if browser.busy.get() { "正在读取目录…".into() }
+                text {{move || if browser.busy.get() { {tr("Reading directory…")}.into() }
                     else {
-                        let total = count.get();
+                        let shown = count.get();
+                        let total = total_count.get();
                         let selected = browser.chosen.with(BTreeSet::len);
-                        if selected > 0 { format!("{total} 项 · 已选 {selected} 项") } else { format!("{total} 项") }
+                        let summary = if has_filter() {
+                            tf("{shown} of {total} items", &[("shown", shown.to_string()), ("total", total.to_string())])
+                        } else {
+                            tf("Items: {total}", &[("total", total.to_string())])
+                        };
+                        if selected > 0 { tf("{summary} · Selected: {selected}", &[("summary", summary), ("selected", selected.to_string())]) } else { summary }
                     }
                 }}
                 spacer()
-                text {{move || browser.session.with_value(|session| if session.is_local() { "本地文件系统".into() }
+                text {{move || browser.session.with_value(|session| if session.is_local() { {tr("Local filesystem")}.into() }
                     else { format!("{} · {}", session.protocol.to_uppercase(), session.endpoint()) })
                 }}
             }
         }
     })
-}
-
-#[component]
-fn SortHeader(
-    browser: Browser,
-    column: Sort,
-    label: &'static str,
-    class: &'static str,
-) -> impl IntoView {
-    view! {
-        control(class = class, tabindex = Focus::Sequential,
-            on:click = move |_| {
-                browser.order.update(|(current, asc)| {
-                    if *current == column { *asc = !*asc; } else { *current = column; *asc = true; }
-                });
-                browser.anchor.set(None);
-            }
-        ) {
-            text { {label} }
-            if move || browser.order.get().0 == column {
-                Icon(icon = Signal::derive_local(move || if browser.order.get().1 { ARROW_UP } else { ARROW_DOWN }), size = IconSize::Sm)
-            }
-        }
-    }
 }
 
 #[component]
@@ -893,11 +1034,17 @@ fn FileRow(
             }))
         })
     });
+    let tab_id = StoredValue::new_local(browser.tab.with_value(|tab| tab.id.clone()));
     let context = move || menu_on_name.set(browser.pick(index, false, false, true));
     view! {
         row(class = "file-row",
+            class:folder = move || data.with(|entry| entry.as_ref().is_some_and(|entry| entry.is_dir)),
             class:chosen = move || data.with(|entry| entry.as_ref().is_some_and(|entry| browser.chosen.with(|chosen| chosen.contains(&entry.path)))),
-            on:pointer_down = move |event| {
+            class:dragging = move || data.with(|entry| entry.as_ref().is_some_and(|entry| tab_id.with_value(|id| browser.drag.is_dragging_path(id, &entry.path)))),
+            on:pointer_up = move |event| browser.drag.drop_on(browser, event, || {
+                data.get_untracked().filter(|entry| entry.is_dir).map(|entry| entry.path)
+            }),
+            on:click = move |event| {
                 if event.button == Some(PointerButton::Primary) {
                     browser.pick(index, event.modifiers.shift(), event.modifiers.control() || event.modifiers.meta(), false);
                 }
@@ -906,7 +1053,15 @@ fn FileRow(
         ) {
             row(class = "file-name", on:context_menu = move |_| context(),
                 on:pointer_down = move |event| {
-                    if event.button == Some(PointerButton::Secondary) { context(); }
+                    match event.button {
+                        Some(PointerButton::Primary) if event.primary => {
+                            browser.viewport_focus.focus();
+                            browser.drag.arm(browser, index, event);
+                            event.stop_propagation();
+                        }
+                        Some(PointerButton::Secondary) => context(),
+                        _ => {}
+                    }
                 }
             ) {
                 Icon(icon = Signal::derive_local(move || icon.get()), class = "file-glyph")
@@ -919,10 +1074,41 @@ fn FileRow(
 }
 
 #[component]
+pub(super) fn TabDirectoryMenu(tab: Tab) -> impl IntoView {
+    let mounted = tab.browser.expect("file tab has browser state").mounted;
+    view! {
+        {move || mounted.get().map(|browser| view! {
+            MenuSeparator()
+            MenuSub {
+                MenuSubTrigger { {tr("Directory actions")} }
+                MenuSubContent { FileMenu(browser = browser, from_tab = true) }
+            }
+        })}
+    }
+}
+
+#[component]
 fn FileMenu(
     browser: Browser,
     #[prop(into, default = Signal::stored_local(true))] use_selection: Signal<bool, LocalStorage>,
+    #[prop(default = false)] from_tab: bool,
 ) -> impl IntoView {
+    let reveal_tab = move || {
+        if from_tab {
+            browser
+                .tab
+                .with_value(|tab| browser.app.select(tab.pane, &tab.id));
+        }
+    };
+    let directory_unresolved = Signal::derive_local(move || {
+        from_tab
+            && browser.tab.with_value(|tab| {
+                tab.path.with(|path| {
+                    path.is_empty()
+                        || (!paths::is_concrete_path(path) && browser.listing.with(Option::is_none))
+                })
+            })
+    });
     let count = move || {
         if use_selection.get() {
             browser.chosen.with(BTreeSet::len)
@@ -943,63 +1129,94 @@ fn FileMenu(
     let ssh = browser
         .session
         .with_value(|session| session.protocol == PROTOCOL_SFTP);
+    let local = browser.session.with_value(|session| session.is_local());
+    let terminal = browser
+        .session
+        .with_value(|session| session.is_local() || session.protocol == PROTOCOL_SFTP);
     let tools = browser
         .session
         .with_value(|session| session.protocol != PROTOCOL_FTP);
     view! {
         box(class = "menu-stack") {
             if move || count() == 1 {
-                MenuItem(on_select = UnsyncCallback::new(move |()| if let Some(entry) = single() { browser.open(entry, Opener::Default); })) { "打开" }
+                MenuItem(on_select = UnsyncCallback::new(move |()| if let Some(entry) = single() {
+                    if entry.is_dir { reveal_tab(); }
+                    browser.open(entry, Opener::Default);
+                })) { {tr("Open")} }
                 if move || single().is_some_and(|entry| !entry.is_dir) {
-                    MenuItem(on_select = UnsyncCallback::new(move |()| if let Some(entry) = single() { browser.edit(entry); })) { "编辑文本" }
-                    MenuItem(on_select = UnsyncCallback::new(move |()| if let Some(entry) = single() { browser.open(entry, Opener::Chooser); })) { "打开方式…" }
-                    if move || ssh {
+                    MenuItem(on_select = UnsyncCallback::new(move |()| if let Some(entry) = single() { browser.edit(entry); })) { {tr("Edit text")} }
+                    MenuItem(on_select = UnsyncCallback::new(move |()| if let Some(entry) = single() { browser.open(entry, Opener::Chooser); })) { {tr("Open with…")} }
+                    if move || terminal {
                         MenuItem(on_select = UnsyncCallback::new(move |()| if let Some(entry) = single() {
-                            browser.open_ssh(Some(xsftp_core::terminal::run_line(&entry.name, false)));
-                        })) { "在终端运行" }
+                            let command = if local {
+                                xsftp_core::terminal::local_run_line(&entry.name)
+                            } else {
+                                xsftp_core::terminal::run_line(&entry.name, false)
+                            };
+                            browser.open_terminal(Some(command));
+                        })) { {tr("Run in terminal")} }
+                    }
+                    if move || ssh || local && cfg!(unix) {
                         MenuItem(on_select = UnsyncCallback::new(move |()| if let Some(entry) = single() {
-                            browser.open_ssh(Some(xsftp_core::terminal::run_line(&entry.name, true)));
-                        })) { "以管理员身份运行" }
+                            browser.open_terminal(Some(xsftp_core::terminal::run_line(&entry.name, true)));
+                        })) { {tr("Run with administrator privileges")} }
                     }
                     if move || ssh && single().is_some_and(|entry| xsftp_core::archive::is_archive(&entry.name)) {
-                        MenuItem(on_select = UnsyncCallback::new(move |()| browser.command(FileAction::Extract))) { "解压到…" }
+                        MenuItem(on_select = UnsyncCallback::new(move |()| browser.command(FileAction::Extract))) { {tr("Extract to…")} }
                     }
                 } else {
-                    if move || ssh {
+                    if move || terminal {
                         MenuItem(on_select = UnsyncCallback::new(move |()| if let Some(entry) = single() {
                             let session = browser.session.get_value();
                             let pane = browser.tab.with_value(|tab| tab.pane);
                             browser.app.open_terminal(pane, &session, entry.path, None);
-                        })) { "在此处打开终端" }
+                        })) { {tr("Open a terminal here")} }
                     }
                 }
-                MenuItem(on_select = UnsyncCallback::new(move |()| browser.command(FileAction::Rename))) { "重命名" }
-                MenuItem(on_select = UnsyncCallback::new(move |()| browser.command(FileAction::Properties))) { "属性" }
+                MenuItem(on_select = UnsyncCallback::new(move |()| browser.command(FileAction::Rename))) { {tr("Rename")} }
+                MenuItem(on_select = UnsyncCallback::new(move |()| browser.command(FileAction::Properties))) { {tr("Properties")} }
+                MenuSeparator()
+            }
+            if move || count() > 1 && browser.chosen.with(|chosen| {
+                browser.with_entries(|entries| entries.iter().any(|entry| !entry.is_dir && chosen.contains(&entry.path)))
+            }) {
+                MenuItem(on_select = UnsyncCallback::new(move |()| {
+                    for entry in browser.selected() {
+                        browser.edit(entry);
+                    }
+                })) { {tr("Edit text")} }
                 MenuSeparator()
             }
             if move || count() > 0 {
-                MenuItem(on_select = UnsyncCallback::new(move |()| browser.copy(ClipOp::Cut))) { "剪切" }
-                MenuItem(on_select = UnsyncCallback::new(move |()| browser.copy(ClipOp::Copy))) { "复制" }
+                MenuItem(on_select = UnsyncCallback::new(move |()| browser.copy(ClipOp::Cut))) { {tr("Cut")} }
+                MenuItem(on_select = UnsyncCallback::new(move |()| browser.copy(ClipOp::Copy))) { {tr("Copy")} }
                 MenuItem(on_select = UnsyncCallback::new(move |()| {
                     copy_text(browser.app, browser.selected().into_iter().map(|entry| entry.path).collect::<Vec<_>>().join("\n"));
-                })) { "复制路径" }
+                })) { {tr("Copy path")} }
                 MenuItem(on_select = UnsyncCallback::new(move |()| {
                     copy_text(browser.app, browser.selected().into_iter().map(|entry| entry.name).collect::<Vec<_>>().join("\n"));
-                })) { "复制名称" }
+                })) { {tr("Copy name")} }
             }
-            MenuItem(on_select = UnsyncCallback::new(move |()| browser.paste(None))) { "粘贴" }
-            if move || count() == 1 && single().is_some_and(|entry| entry.is_dir) {
-                MenuItem(on_select = UnsyncCallback::new(move |()| if let Some(entry) = single() { browser.paste(Some(entry.path)); })) { "粘贴到文件夹" }
-            }
-            if move || count() > 0 {
-                MenuItem(on_select = UnsyncCallback::new(move |()| browser.download())) { "下载到…" }
-                if move || tools { MenuItem(on_select = UnsyncCallback::new(move |()| browser.command(FileAction::Compress))) { "压缩到…" } }
-                MenuItem(on_select = UnsyncCallback::new(move |()| browser.delete())) { "删除" }
+            if move || terminal && count() == 0 {
+                MenuItem(disabled = directory_unresolved, on_select = UnsyncCallback::new(move |()| browser.open_terminal(None))) { {tr("Open a terminal here")} }
                 MenuSeparator()
             }
-            MenuItem(on_select = UnsyncCallback::new(move |()| browser.command(FileAction::Mkdir))) { "新建文件夹" }
-            MenuItem(on_select = UnsyncCallback::new(move |()| browser.command(FileAction::Create))) { "新建文件" }
-            MenuItem(on_select = UnsyncCallback::new(move |()| browser.request(Navigation::Reconnect))) { "重新连接并刷新" }
+            MenuItem(disabled = directory_unresolved, on_select = UnsyncCallback::new(move |()| browser.paste(None))) { {tr("Paste")} }
+            if move || count() == 1 && single().is_some_and(|entry| entry.is_dir) {
+                MenuItem(on_select = UnsyncCallback::new(move |()| if let Some(entry) = single() { browser.paste(Some(entry.path)); })) { {tr("Paste into folder")} }
+            }
+            if move || count() > 0 {
+                MenuItem(on_select = UnsyncCallback::new(move |()| browser.download())) { {tr("Download to…")} }
+                if move || tools { MenuItem(on_select = UnsyncCallback::new(move |()| browser.command(FileAction::Compress))) { {tr("Compress to…")} } }
+                MenuItem(on_select = UnsyncCallback::new(move |()| browser.delete())) { {tr("Delete")} }
+                MenuSeparator()
+            }
+            MenuItem(disabled = directory_unresolved, on_select = UnsyncCallback::new(move |()| browser.command(FileAction::Mkdir))) { {tr("New folder")} }
+            MenuItem(disabled = directory_unresolved, on_select = UnsyncCallback::new(move |()| browser.command(FileAction::Create))) { {tr("New file")} }
+            MenuItem(on_select = UnsyncCallback::new(move |()| {
+                reveal_tab();
+                browser.request(Navigation::Reconnect);
+            })) { {tr("Reconnect and refresh")} }
         }
     }
 }
