@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tokio::sync::{mpsc, oneshot};
 use xsftp_core::{
@@ -692,6 +692,8 @@ impl Workbench {
                 if next != changes {
                     changes = next;
                     self.reload();
+                } else {
+                    self.refresh_transfer_dirs();
                 }
                 let (cursor, notices) = core.task_failures_since(failures);
                 failures = cursor;
@@ -712,23 +714,33 @@ impl Workbench {
         });
     }
 
+    fn refresh_transfer_dirs(self) {
+        let now = Instant::now();
+        self.tabs.with_untracked(|tabs| {
+            for tab in tabs {
+                if let Some(browser) = &tab.browser {
+                    if self
+                        .active
+                        .with_untracked(|active| active.get(&tab.pane) == Some(&tab.id))
+                        && !self.collapsed.with_untracked(|set| set.contains(&tab.pane))
+                    {
+                        browser.refresh_transfers(now);
+                    }
+                }
+            }
+        });
+    }
+
     pub fn refresh_tasks(self) {
         self.publish_tasks(self.core().engine.subscribe().borrow().clone());
     }
 
     fn publish_tasks(self, tasks: Arc<[TaskView]>) {
-        let (changed, finished) = self.tasks.with_untracked(|previous| {
-            if Arc::ptr_eq(previous, &tasks) {
-                return (false, false);
-            }
-            let finished = completed_since(previous, &tasks);
-            (true, finished)
-        });
-        if changed {
+        if !self
+            .tasks
+            .with_untracked(|previous| Arc::ptr_eq(previous, &tasks))
+        {
             self.tasks.set(tasks);
-        }
-        if finished {
-            self.reload();
         }
     }
 }
@@ -859,19 +871,6 @@ fn move_tab_to(
     })
 }
 
-// Receivers may skip an intermediate snapshot, so a task seen for the first time as
-// completed still invalidates a directory listing.
-fn completed_since(previous: &[TaskView], now: &[TaskView]) -> bool {
-    let completed: BTreeSet<_> = previous
-        .iter()
-        .filter(|task| task.status == xsftp_core::TASK_COMPLETED)
-        .map(|task| task.id.as_str())
-        .collect();
-    now.iter().any(|task| {
-        task.status == xsftp_core::TASK_COMPLETED && !completed.contains(task.id.as_str())
-    })
-}
-
 fn next_id() -> String {
     static ID: AtomicU64 = AtomicU64::new(0);
     let now = std::time::SystemTime::now()
@@ -887,7 +886,6 @@ fn next_id() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use xsftp_core::{TASK_COMPLETED, TASK_FAILED, TASK_RUNNING};
 
     #[test]
     fn moving_the_active_tab_keeps_its_identity_and_selects_its_neighbor() {
@@ -1012,36 +1010,6 @@ mod tests {
             .collect();
         assert_eq!(pane1, vec![b.id.as_str(), a.id.as_str(), c.id.as_str()]);
         assert_eq!(active, BTreeMap::from([(1, a.id)]));
-    }
-
-    fn task(id: &str, status: &str) -> TaskView {
-        TaskView {
-            id: id.into(),
-            status: status.into(),
-            parent_id: None,
-            op: String::new(),
-            source_session_id: String::new(),
-            source_name: String::new(),
-            source_path: String::new(),
-            dest_session_id: String::new(),
-            dest_name: String::new(),
-            dest_path: String::new(),
-            is_dir: false,
-            total_bytes: None,
-            cached_bytes: 0,
-            written_bytes: 0,
-            speed_bps: 0,
-            error: None,
-        }
-    }
-
-    #[test]
-    fn a_completion_triggers_a_reload_even_if_the_running_snapshot_was_skipped() {
-        let old = [task("first", TASK_COMPLETED), task("second", TASK_RUNNING)];
-        let updated = [task("first", TASK_COMPLETED), task("third", TASK_COMPLETED)];
-        assert!(completed_since(&old, &updated));
-        assert!(!completed_since(&updated, &updated));
-        assert!(!completed_since(&old, &[task("second", TASK_FAILED)]));
     }
 
     #[test]

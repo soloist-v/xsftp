@@ -92,6 +92,10 @@ impl FileDrag {
             .with(|gesture| gesture.as_ref().is_some_and(|drag| drag.active))
     }
 
+    pub(super) fn in_progress(self) -> bool {
+        self.gesture.with_untracked(Option::is_some)
+    }
+
     pub(in crate::native) fn preview(self) -> Option<FileDragPreview> {
         self.gesture.with(|gesture| {
             gesture

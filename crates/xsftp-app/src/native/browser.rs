@@ -1,11 +1,12 @@
 use crate::i18n::{tf, tr};
 use std::collections::BTreeSet;
 use std::sync::atomic::AtomicU64;
+use std::time::{Duration, Instant};
 
 use tokio_util::sync::CancellationToken;
 use xsftp_core::{
-    paths, ClipItem, ClipOp, DirEntry, Error, Session, LOCAL_SESSION_ID, PROTOCOL_FTP,
-    PROTOCOL_SFTP,
+    engine::DirectoryWatch, paths, ClipItem, ClipOp, DirEntry, Error, Session, LOCAL_SESSION_ID,
+    PROTOCOL_FTP, PROTOCOL_SFTP,
 };
 use zgui::geom::{Css, CssPx, Rect};
 use zgui::prelude::*;
@@ -75,12 +76,18 @@ enum Navigation {
     Reconnect,
 }
 
+struct TransferRefresh {
+    watch: DirectoryWatch,
+    earliest: Instant,
+}
+
 /// Directory state belongs to the tab. Its viewport can be rebuilt in a different pane.
 #[derive(Clone)]
 pub(super) struct BrowserState {
     address: ArcRwSignal<String>,
     history: ArcRwSignal<NavHistory>,
     listing: ArcRwSignal<Option<(u64, Vec<DirEntry>)>>,
+    transfers: ArcRwSignal<Option<TransferRefresh>>,
     chosen: ArcRwSignal<BTreeSet<String>>,
     anchor: ArcRwSignal<Option<usize>>,
     order: ArcRwSignal<(Sort, bool)>,
@@ -95,12 +102,26 @@ impl BrowserState {
             address: ArcRwSignal::new(path.to_owned()),
             history: ArcRwSignal::new(NavHistory::default()),
             listing: ArcRwSignal::new(None),
+            transfers: ArcRwSignal::new(None),
             chosen: ArcRwSignal::new(BTreeSet::new()),
             anchor: ArcRwSignal::new(None),
             order: ArcRwSignal::new((Sort::Name, true)),
             columns: ArcRwSignal::new(ColumnWidths::default()),
             scroll: ArcRwSignal::new(0.0),
             mounted: ArcRwSignal::new(None),
+        }
+    }
+
+    pub(super) fn refresh_transfers(&self, now: Instant) {
+        let due = self.transfers.with_untracked(|refresh| {
+            refresh
+                .as_ref()
+                .is_some_and(|r| r.watch.has_changed() && now >= r.earliest)
+        });
+        if due {
+            if let Some(browser) = self.mounted.get_untracked() {
+                browser.refresh_listing(now);
+            }
         }
     }
 }
@@ -113,6 +134,7 @@ struct Browser {
     address: RwSignal<String>,
     history: RwSignal<NavHistory>,
     listing: RwSignal<Option<(u64, Vec<DirEntry>)>>,
+    transfers: RwSignal<Option<TransferRefresh>>,
     chosen: RwSignal<BTreeSet<String>>,
     anchor: RwSignal<Option<usize>>,
     order: RwSignal<(Sort, bool)>,
@@ -174,6 +196,7 @@ impl Browser {
         let state = Self {
             app,
             listing,
+            transfers: saved.transfers.into(),
             order,
             columns: saved.columns.into(),
             filter,
@@ -272,7 +295,7 @@ impl Browser {
         self.filter_open.set(true);
         let input = self.filter_input;
         spawn_local(async move {
-            tokio::time::sleep(std::time::Duration::from_millis(24)).await;
+            tokio::time::sleep(Duration::from_millis(24)).await;
             input.focus();
         });
     }
@@ -287,13 +310,25 @@ impl Browser {
         self.tab.with_value(|tab| tab.path.get_untracked())
     }
 
-    fn fetch(self, navigation: Navigation, revision: u64) {
+    fn begin_read(self) -> CancellationToken {
         let token = CancellationToken::new();
         self.ticket.update_value(|slot| {
             if let Some(old) = slot.replace(token.clone()) {
                 old.cancel();
             }
         });
+        token
+    }
+
+    fn finish_read(self, token: &CancellationToken) -> bool {
+        if token.is_cancelled() {
+            return false;
+        }
+        self.ticket.try_update_value(|slot| *slot = None).is_some()
+    }
+
+    fn fetch(self, navigation: Navigation, revision: u64) {
+        let token = self.begin_read();
         self.error.set(None);
         self.busy.set(true);
         let session = self.session.get_value();
@@ -321,18 +356,23 @@ impl Browser {
                         } else {
                             core.resolve_home(&session.id, &target).await?
                         };
+                        let watch = core.engine.watch_directory(&session, &path);
                         let entries = core.list_dir(&session.id, &path).await?;
-                        Ok((path, entries))
+                        Ok((path, entries, watch))
                     }) => result,
                 }
             })
             .await;
-            if caller.is_cancelled() || self.busy.try_get_untracked().is_none() {
+            if !self.finish_read(&caller) {
                 return;
             }
             self.busy.set(false);
             match result {
-                Ok((path, entries)) => {
+                Ok((path, entries, watch)) => {
+                    self.transfers.set(Some(TransferRefresh {
+                        watch,
+                        earliest: Instant::now(),
+                    }));
                     self.marquee.finish_browser(self);
                     let moved = path != current;
                     let left = if moved {
@@ -349,13 +389,7 @@ impl Browser {
                         self.app.persist();
                         left
                     } else {
-                        if self.chosen.with_untracked(BTreeSet::len) > 0 {
-                            let present: BTreeSet<_> =
-                                entries.iter().map(|entry| entry.path.as_str()).collect();
-                            self.chosen.update(|chosen| {
-                                chosen.retain(|path| present.contains(path.as_str()))
-                            });
-                        }
+                        self.retain_selection(&entries);
                         None
                     };
                     if self.address.with_untracked(|address| address == &typed) {
@@ -363,15 +397,8 @@ impl Browser {
                     }
                     self.listing.set(Some((revision, entries)));
                     if moved {
-                        let offset = left
-                            .and_then(|path| {
-                                self.sort_rows.with_untracked(|indexes| {
-                                    self.with_entries_untracked(|items| {
-                                        indexes.iter().position(|&i| items[i].path == path)
-                                    })
-                                })
-                            })
-                            .unwrap_or(0) as f32
+                        let offset = left.and_then(|path| self.row_for_path(&path)).unwrap_or(0)
+                            as f32
                             * ROW_HEIGHT;
                         self.scroll.set(offset);
                         self.scroll_to(offset);
@@ -384,6 +411,83 @@ impl Browser {
                     .error
                     .set(Some(crate::i18n::message(&error.to_string()))),
             }
+        });
+    }
+
+    fn row_for_path(self, path: &str) -> Option<usize> {
+        self.sort_rows.with_untracked(|indexes| {
+            self.with_entries_untracked(|items| indexes.iter().position(|&i| items[i].path == path))
+        })
+    }
+
+    fn retain_selection(self, entries: &[DirEntry]) {
+        if !self.chosen.with_untracked(BTreeSet::is_empty) {
+            let present: BTreeSet<_> = entries.iter().map(|entry| entry.path.as_str()).collect();
+            self.chosen
+                .update(|chosen| chosen.retain(|path| present.contains(path.as_str())));
+        }
+    }
+
+    fn interacting(self) -> bool {
+        self.drag.in_progress() || self.marquee.in_progress(self)
+    }
+
+    // Never enter the foreground loading state for a transfer. Explicit navigation
+    // cancels this read just like any other, and gets exclusive use of the address bar.
+    fn refresh_listing(self, now: Instant) {
+        if self.ticket.with_value(Option::is_some) || self.interacting() {
+            return;
+        }
+        let core = self.app.core();
+        let path = self.path();
+        let (id, watch) = self.session.with_value(|session| {
+            (
+                session.id.clone(),
+                core.engine.watch_directory(session, &path),
+            )
+        });
+        let token = self.begin_read();
+        let caller = token.clone();
+        self.app.scope(async move {
+            let result = background(async move {
+                tokio::select! {
+                    _ = token.cancelled() => Err(Error::Cancelled),
+                    result = core.list_dir(&id, &path) => result,
+                }
+            })
+            .await;
+            // A gesture may have started while the server was answering. Leave the
+            // old watch dirty so the next tick retries after the button is released.
+            if !self.finish_read(&caller) || self.interacting() {
+                return;
+            }
+            // Show the first change promptly, then batch sustained writes per directory.
+            self.transfers.set(Some(TransferRefresh {
+                watch,
+                earliest: now + Duration::from_secs(1),
+            }));
+            let entries = match result {
+                Ok(entries) => entries,
+                Err(error) => {
+                    tracing::warn!(%error, "could not refresh directory after transfer");
+                    return;
+                }
+            };
+            if self.with_entries_untracked(|old| old == entries) {
+                return;
+            }
+            let anchor = self
+                .anchor
+                .get_untracked()
+                .and_then(|i| self.item_untracked(i));
+            self.retain_selection(&entries);
+            self.listing.update(|listing| {
+                if let Some((_, items)) = listing {
+                    *items = entries;
+                }
+            });
+            self.anchor
+                .set(anchor.and_then(|entry| self.row_for_path(&entry.path)));
         });
     }
 

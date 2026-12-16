@@ -399,7 +399,6 @@ impl Core {
             self.db.insert_task_with_id(id, task).await?;
         }
         self.engine.wake();
-        self.touch_browse();
         Ok(())
     }
 

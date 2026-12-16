@@ -88,6 +88,77 @@ async fn settle_same_machine(fx: &Fixture, id: &str, reply: Reply) -> String {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn expanded_transfers_only_invalidate_the_listings_that_change() {
+    for moving in [false, true] {
+        let fx = fixture().await;
+        let core = &fx.core;
+        let local = core.db.session(crate::LOCAL_SESSION_ID).await.unwrap();
+        let folder = fx.dir.path().join("photos");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::write(folder.join("one.jpg"), b"new").unwrap();
+        // Hold the child at a conflict so we can inspect the parent separately.
+        fx.state
+            .files
+            .files
+            .lock()
+            .unwrap()
+            .insert("/home/test/photos/one.jpg".into(), b"old".to_vec());
+        let local_watch =
+            |path: &std::path::Path| core.engine.watch_directory(&local, &path.to_string_lossy());
+        let remote_watch = |path: &str| core.engine.watch_directory(&fx.session, path);
+        let source = local_watch(fx.dir.path());
+        let source_inside = local_watch(&folder);
+        let destination = remote_watch("/home/test/");
+        let unrelated = remote_watch("/home");
+        let generation = core.browse_generation();
+        let item = ClipItem {
+            session_id: local.id.clone(),
+            path: folder.to_string_lossy().into_owned(),
+            name: "photos".into(),
+            is_dir: true,
+            size: None,
+        };
+        let op = if moving { ClipOp::Cut } else { ClipOp::Copy };
+        core.transfer(op, &[item], "test", "/home/test")
+            .await
+            .unwrap();
+        let prompt = tokio::time::timeout(Duration::from_secs(10), async {
+            loop {
+                if let Some(prompt) = core.prompt() {
+                    break prompt;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert!(destination.has_changed());
+        assert!(!source.has_changed());
+        assert!(!source_inside.has_changed());
+        let parent = remote_watch("/home/test");
+        let inside = remote_watch("/home/test/photos");
+        core.answer(&prompt.task_id, Reply::Overwrite, false);
+        wait_status(&fx, &prompt.task_id, TASK_COMPLETED).await;
+        if moving {
+            tokio::time::timeout(Duration::from_secs(5), async {
+                while !source.has_changed() {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            })
+            .await
+            .unwrap();
+        }
+        assert!(inside.has_changed());
+        assert!(!parent.has_changed());
+        assert!(!unrelated.has_changed());
+        assert_eq!(source.has_changed(), moving);
+        assert_eq!(source_inside.has_changed(), moving);
+        assert_eq!(folder.exists(), !moving);
+        assert_eq!(core.browse_generation(), generation);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn same_machine_directory_copies_and_moves_use_one_task_and_no_client_file_data() {
     for moving in [false, true] {
         let fx = fixture().await;

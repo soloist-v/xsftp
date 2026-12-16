@@ -107,6 +107,14 @@ impl Marquee {
         self.end(|drag| drag.browser.viewport == browser.viewport);
     }
 
+    pub(super) fn in_progress(self, browser: Browser) -> bool {
+        self.0.with_value(|selection| {
+            selection
+                .as_ref()
+                .is_some_and(|drag| drag.browser.viewport == browser.viewport)
+        })
+    }
+
     pub(in crate::native) fn cancel(self) -> bool {
         let Some(selection) = self.end(|_| true) else {
             return false;

@@ -27,6 +27,8 @@ use crate::relay::{plan_resume, relay, ResumePlan};
 mod replacement;
 use replacement::Replacement;
 mod same_endpoint;
+mod directories;
+pub use directories::DirectoryWatch;
 
 enum Control {
     Pause,
@@ -35,6 +37,8 @@ enum Control {
 
 enum Stop {
     Done,
+    /// Directory creation and deferred source removal notify their own watchers.
+    Expanded,
     Skipped,
 }
 
@@ -127,6 +131,7 @@ struct Inner {
     /// Publish snapshots in query order, so an old reload cannot restore cleared rows.
     refresh: tokio::sync::Mutex<()>,
     views: watch::Sender<Arc<[TaskView]>>,
+    directories: Arc<directories::Directories>,
     speeds: Mutex<HashMap<String, SpeedMeter>>,
     controls: Mutex<HashMap<String, Control>>,
     cancels: Mutex<HashMap<String, CancellationToken>>,
@@ -151,6 +156,7 @@ impl TransferEngine {
                 wake: Notify::new(),
                 refresh: tokio::sync::Mutex::new(()),
                 views: watch::channel(Arc::from([])).0,
+                directories: Arc::default(),
                 speeds: Mutex::new(HashMap::new()),
                 controls: Mutex::new(HashMap::new()),
                 cancels: Mutex::new(HashMap::new()),
@@ -180,6 +186,11 @@ impl TransferEngine {
     /// The current immutable queue, and a wake only when the displayed state changes.
     pub fn subscribe(&self) -> watch::Receiver<Arc<[TaskView]>> {
         self.inner.views.subscribe()
+    }
+
+    /// Register before listing so a transfer that finishes during the read is not lost.
+    pub fn watch_directory(&self, session: &Session, path: &str) -> DirectoryWatch {
+        self.inner.directories.watch(&session.id, &session.protocol, path)
     }
 
     /// The oldest question a task is waiting to have answered.
@@ -349,7 +360,11 @@ impl Inner {
         }
         let result = self.execute(&mut task, &token).await;
         let (status, error) = match result {
-            Ok(Stop::Done) => (TASK_COMPLETED, None),
+            Ok(Stop::Done) => {
+                self.directories.completed(&task);
+                (TASK_COMPLETED, None)
+            }
+            Ok(Stop::Expanded) => (TASK_COMPLETED, None),
             Ok(Stop::Skipped) => (TASK_SKIPPED, None),
             Err(Error::Cancelled) => match lock(&self.controls).get(&task.id) {
                 Some(Control::Pause) => (TASK_PAUSED, None),
@@ -948,11 +963,12 @@ impl Inner {
         let dest = self.db.session(&task.dest_session_id).await?;
         let src = self.registry.transfer(&source).await?;
         let dst = self.registry.transfer(&dest).await?;
-        if let Err(err) = dst.mkdir(&task.dest_path).await {
-            match dst.stat(&task.dest_path).await {
+        match dst.mkdir(&task.dest_path).await {
+            Ok(()) => self.directories.changed(&dest.id, &task.dest_path, false),
+            Err(err) => match dst.stat(&task.dest_path).await {
                 Ok(stat) if stat.is_dir => {}
                 _ => return Err(err),
-            }
+            },
         }
         let entries = src.list(&task.source_path).await?;
         for entry in entries {
@@ -979,6 +995,7 @@ impl Inner {
         if task.op == OP_MOVE {
             let db = self.db.clone();
             let registry = Arc::clone(&self.registry);
+            let directories = Arc::clone(&self.directories);
             let root_id = task.id.clone();
             let source_session = task.source_session_id.clone();
             let source_path = task.source_path.clone();
@@ -997,7 +1014,9 @@ impl Inner {
                         if tasks.iter().all(|child| child.status == TASK_COMPLETED) {
                             if let Ok(session) = db.session(&source_session).await {
                                 if let Ok(fs) = registry.transfer(&session).await {
-                                    let _ = remove_tree(fs.as_ref(), &source_path, true).await;
+                                    if remove_tree(fs.as_ref(), &source_path, true).await.is_ok() {
+                                        directories.changed(&source_session, &source_path, true);
+                                    }
                                 }
                             }
                         }
@@ -1008,7 +1027,7 @@ impl Inner {
             });
         }
         self.wake.notify_one();
-        Ok(Stop::Done)
+        Ok(Stop::Expanded)
     }
 
     async fn reload(&self) -> Result<()> {
