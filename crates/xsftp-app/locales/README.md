@@ -14,5 +14,7 @@ placeholder parity, frontend references, language resolution, and literal user
 data. Add a language to `Language::ALL`, its code/name, and the catalog list in
 `src/i18n.rs` when introducing another locale.
 
-The saved language is applied at startup. Changing it does not recreate open
-editors or terminal sessions; users restart the application when ready.
+Saving the language updates open windows immediately. In native views use
+`live("Message")` for persistent text, `live_title("Message")` for titles, and
+`localized(move || ...)` for formatted messages. Keep these bindings on labels
+so language changes preserve open editors and terminal sessions.

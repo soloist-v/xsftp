@@ -1,4 +1,4 @@
-use crate::i18n::{tf, tr};
+use crate::i18n::{live, live_title, localized, tf, tr};
 use std::{ops::Range, sync::atomic::AtomicU64};
 
 use tokio_util::sync::CancellationToken;
@@ -230,8 +230,12 @@ fn Editor(
         };
         scrollbar::hit(text.field, scroll, pointer).is_some()
     });
-    highlight::bind(name, text.value, text.field);
-    let save_message = RwSignal::new_local(String::new());
+    highlight::bind(name.clone(), text.value, text.field);
+    super::track(localized(move || {
+        let title = tf("{name} · Text editor", &[("name", name.clone())]);
+        window.with_value(|window| window.set_title(title));
+    }));
+    let save_message = RwSignal::new_local(None::<&'static str>);
     let error = RwSignal::new_local(String::new());
     let loaded = RwSignal::new(false);
     let saving = RwSignal::new_local(false);
@@ -289,18 +293,11 @@ fn Editor(
             match result {
                 Ok(queued) => {
                     text.original.set(version);
-                    save_message.set(
-                        if queued.is_some() {
-                            {
-                                tr("Save added to transfer queue")
-                            }
-                        } else {
-                            {
-                                tr("Saved")
-                            }
-                        }
-                        .into(),
-                    );
+                    save_message.set(Some(if queued.is_some() {
+                        "Save added to transfer queue"
+                    } else {
+                        "Saved"
+                    }));
                     if exit && !text.is_dirty() {
                         window.with_value(WindowHandle::close);
                     }
@@ -344,43 +341,45 @@ fn Editor(
         column(class = "editor-window") {
             row(class = "editor-toolbar") {
                 text(class = "editor-path") {{move || req.with_value(|req| req.path.clone())}}
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("Copy path")}, a11y:label = {tr("Copy path")},
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = live_title("Copy path"), a11y:label = live("Copy path"),
                     on:click = move |_| req.with_value(|req| {
                         text.clip.with_value(|clip| clip.set_text(ClipboardKind::Standard, req.path.clone()));
                     })
                 ) { Icon(icon = COPY_ICON, size = IconSize::Sm) }
                 spacer()
-                Button(variant = ButtonVariant::Ghost, size = ButtonSize::Sm, on:click = move |_| text.show_find()) { {tr("Find")} }
+                Button(variant = ButtonVariant::Ghost, size = ButtonSize::Sm, on:click = move |_| text.show_find()) { {live("Find")} }
                 Button(size = ButtonSize::Sm, disabled = Signal::derive_local(move || !loaded.get() || saving.get() || !text.is_dirty()),
                     on:click = move |_| save(false)
-                ) { {tr("Save")} }
+                ) { {live("Save")} }
             }
             if move || query_open.get() {
                 row(class = "editor-find") {
-                    Input(value = text.query, node_ref = text.query_ref, label = {tr("Find")}, placeholder = {tr("Find (case sensitive)")}, class = "address",
-                        on:key_down = move |event| match event.key.as_str() {
-                            Some("Enter") => {
-                                save_message.set(if text.search(event.modifiers.shift()) { "" } else { tr("No matches found") }.into());
-                                sync_cursor();
-                                event.prevent_default();
+                    {{localized(move || view! {
+                        Input(value = text.query, node_ref = text.query_ref, label = {tr("Find")}, placeholder = {tr("Find (case sensitive)")}, class = "address",
+                            on:key_down = move |event| match event.key.as_str() {
+                                Some("Enter") => {
+                                    save_message.set((!text.search(event.modifiers.shift())).then_some("No matches found"));
+                                    sync_cursor();
+                                    event.prevent_default();
+                                }
+                                Some("Escape") => { text.query_open.set(false); text.field.focus(); }
+                                _ => {}
                             }
-                            Some("Escape") => { text.query_open.set(false); text.field.focus(); }
-                            _ => {}
-                        }
-                    )
+                        )
+                    })}}
                     text(class = "muted") {{move || {
                         let (current, total) = find_counts();
                         format!("{current} / {total}")
                     }}}
                     Button(variant = ButtonVariant::Ghost, size = ButtonSize::Sm, on:click = move |_| {
-                        save_message.set(if text.search(true) { "" } else { tr("No matches found") }.into());
+                        save_message.set((!text.search(true)).then_some("No matches found"));
                         sync_cursor();
-                    }) { {tr("Previous")} }
+                    }) { {live("Previous")} }
                     Button(variant = ButtonVariant::Ghost, size = ButtonSize::Sm, on:click = move |_| {
-                        save_message.set(if text.search(false) { "" } else { tr("No matches found") }.into());
+                        save_message.set((!text.search(false)).then_some("No matches found"));
                         sync_cursor();
-                    }) { {tr("Next")} }
-                    Button(variant = ButtonVariant::Ghost, size = ButtonSize::Sm, on:click = move |_| { text.query_open.set(false); text.field.focus(); }) { {tr("Close")} }
+                    }) { {live("Next")} }
+                    Button(variant = ButtonVariant::Ghost, size = ButtonSize::Sm, on:click = move |_| { text.query_open.set(false); text.field.focus(); }) { {live("Close")} }
                 }
             }
             ContextMenu {
@@ -437,20 +436,20 @@ fn Editor(
                     MenuItem(on_select = UnsyncCallback::new(move |()| text.copy(false))) { {tr("Copy")} }
                     MenuItem(on_select = UnsyncCallback::new(move |()| { text.paste(); sync_cursor(); })) { {tr("Paste")} }
                     MenuSeparator()
-                    MenuItem(on_select = UnsyncCallback::new(move |()| text.show_find())) { {tr("Find")} }
+                    MenuItem(on_select = UnsyncCallback::new(move |()| text.show_find())) { {live("Find")} }
                 }
             }
             row(class = "editor-status") {
-                text(class:error-text = move || error.with(|error| !error.is_empty())) {{move || {
+                text(class:error-text = move || error.with(|error| !error.is_empty())) {{localized(move || {
                     if !error.with(String::is_empty) { error.get() }
                     else if !loaded.get() { {tr("Opening file…")}.into() }
                     else if saving.get() { {tr("Saving changes…")}.into() }
                     else if text.is_dirty() { {tr("Unsaved changes")}.into() }
-                    else { save_message.get() }
-                }}}
+                    else { save_message.get().map(tr).unwrap_or_default().to_owned() }
+                })}}
                 spacer()
                 if move || loaded.get() {
-                    text(class = "muted editor-metrics") {{cursor_metrics}}
+                    text(class = "muted editor-metrics") {{localized(cursor_metrics)}}
                 }
             }
             Dialog(open = close) {

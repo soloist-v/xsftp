@@ -307,7 +307,6 @@
   "Resize transfer queue": "调整传输队列高度",
   "Resize {column}": "调整{column}列宽",
   "Restart": "重新启动",
-  "Restart xsftp to apply the language change.": "更改语言后请重启 xsftp 生效。",
   "Restore": "还原",
   "Resume": "继续",
   "Resume / retry": "继续 / 重试",

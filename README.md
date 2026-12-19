@@ -38,7 +38,7 @@ The screenshots use a temporary Linux compatibility build, sample files, and a l
 
 The app stores sessions, themes, saved workspaces, and transfer history in its data directory. Set `XSFTP_DATA` to use a separate directory.
 
-The interface supports **简体中文, English, 日本語, 한국어, Français, and Español**. Choose a language in **Settings → Language**, save, and restart xsftp to apply it. The default follows your system language, with English as the fallback. File names, custom session/theme names, and terminal output keep their original content.
+The interface supports **简体中文, English, 日本語, 한국어, Français, and Español**. Choose a language in **Settings → Language** and save to apply it immediately. The default follows your system language, with English as the fallback. File names, custom session/theme names, and terminal output keep their original content.
 
 ## Building from source
 

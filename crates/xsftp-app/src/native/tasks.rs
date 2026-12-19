@@ -1,4 +1,4 @@
-use crate::i18n::{tf, tr};
+use crate::i18n::{live, live_title, localized, tf, tr};
 use xsftp_core::{
     task_is_finished, TaskView, TASK_AWAITING, TASK_CANCELLED, TASK_COMPLETED, TASK_FAILED,
     TASK_PAUSED, TASK_QUEUED, TASK_RUNNING,
@@ -120,26 +120,26 @@ pub fn Transfers() -> impl IntoView {
                     on:click = move |_| workspace.transfers_expanded.update(|expanded| *expanded = !*expanded)
                 ) {
                     Icon(icon = disclosure, size = IconSize::Sm)
-                    text { {tr("Transfers")} }
+                    text { {live("Transfers")} }
                 }
                 Badge(variant = BadgeVariant::Secondary) {{move || count.get().to_string()}}
-                text(class = "transfers-summary", class:error-text = move || summary().1) {{move || summary().0}}
+                text(class = "transfers-summary", class:error-text = move || summary().1) {{localized(move || summary().0)}}
                 spacer()
                 Button(size = ButtonSize::Sm, variant = ButtonVariant::Outline,
                     disabled = Signal::derive_local(move || clearing.get() || !workspace.tasks.with(|tasks| tasks.iter().any(|task| task_is_finished(&task.status)))),
                     on:click = move |_| clear()
-                ) {{move || if clearing.get() { t("tasks.clearing") } else { t("tasks.clear") }}}
+                ) {{localized(move || if clearing.get() { t("tasks.clearing") } else { t("tasks.clear") })}}
             }
             if move || expanded() {
                 if move || count.get() == 0 {
-                    text(class = "empty-note") { {tr("No transfer tasks")} }
+                    text(class = "empty-note") { {live("No transfer tasks")} }
                 } else {
                     row(class = "transfer-header") {
-                        text(class = "transfer-main") { {tr("Files and status")} }
-                        text(class = "transfer-route") { {tr("Source → Destination")} }
-                        text(class = "transfer-bytes") { {tr("Size / time left")} }
-                        text(class = "transfer-rate") { {tr("Speed")} }
-                        text(class = "transfer-meter") { {tr("Progress")} }
+                        text(class = "transfer-main") { {live("Files and status")} }
+                        text(class = "transfer-route") { {live("Source → Destination")} }
+                        text(class = "transfer-bytes") { {live("Size / time left")} }
+                        text(class = "transfer-rate") { {live("Speed")} }
+                        text(class = "transfer-meter") { {live("Progress")} }
                         box(class = "transfer-actions") {}
                     }
                     VirtualList(count = count, row_size = 46.0, class = "transfer-list", label = {tr("Transfer tasks")},
@@ -274,10 +274,10 @@ fn TransferItem(task: Signal<Option<TaskView>, LocalStorage>) -> impl IntoView {
             }
         ) {
             column(class = "transfer-main") {
-                text(class = "one-line") {{field(|task| {
+                text(class = "one-line") {{localized(field(|task| {
                     let path = if task.op == xsftp_core::OP_DELETE { &task.source_path } else { &task.dest_path };
                     format!("{}  {path}", op_label(&task.op))
-                })}}
+                }))}}
                 row(class = "transfer-status-line") {
                     box(class = "task-status-dot", a11y:hidden = true,
                         class:running = move || phase() == TASK_RUNNING,
@@ -285,16 +285,16 @@ fn TransferItem(task: Signal<Option<TaskView>, LocalStorage>) -> impl IntoView {
                         class:failed = move || phase() == TASK_FAILED,
                         class:paused = move || phase() == TASK_PAUSED
                     ) {}
-                    text(class = "muted one-line") {{field(|task| {
+                    text(class = "muted one-line") {{localized(field(|task| {
                         task.error.as_ref().map_or_else(|| status_label(&task.status).into(),
                             |error| format!("{} · {error}", status_label(&task.status)))
-                    })}}
+                    }))}}
                 }
             }
             text(class = "transfer-route one-line") {{field(|task| format!("{} → {}", task.source_name, task.dest_name))}}
             column(class = "transfer-bytes") {
                 text(class = "one-line") {{field(|task| format_progress(task.written_bytes, task.total_bytes))}}
-                text(class = "muted") {{field(|task| format_remaining(task.written_bytes, task.total_bytes, task.speed_bps))}}
+                text(class = "muted") {{localized(field(|task| format_remaining(task.written_bytes, task.total_bytes, task.speed_bps)))}}
             }
             text(class = "transfer-rate") {{field(|task| format_speed(task.speed_bps))}}
             row(class = "transfer-meter") {
@@ -308,24 +308,24 @@ fn TransferItem(task: Signal<Option<TaskView>, LocalStorage>) -> impl IntoView {
             row(class = "transfer-actions") {
                 if move || Action::Pause.available(&phase()) {
                     Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost,
-                        a11y:label = {tr("Pause")}, attr:title = {tr("Pause")},
+                        a11y:label = live("Pause"), attr:title = live_title("Pause"),
                         on:click = move |event| { event.stop_propagation(); run_action(Action::Pause); }
                     ) { Icon(icon = PAUSE_ICON, size = IconSize::Sm) }
                 }
                 if move || Action::Retry.available(&phase()) {
                     Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost,
-                        a11y:label = {tr("Resume or retry")}, attr:title = {tr("Resume / retry")},
+                        a11y:label = live("Resume or retry"), attr:title = live_title("Resume / retry"),
                         on:click = move |event| { event.stop_propagation(); run_action(Action::Retry); }
                     ) { Icon(icon = PLAY_ICON, size = IconSize::Sm) }
                 }
                 if move || Action::Cancel.available(&phase()) {
                     Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost,
-                        a11y:label = {tr("Cancel task")}, attr:title = {tr("Cancel")},
+                        a11y:label = live("Cancel task"), attr:title = live_title("Cancel"),
                         on:click = move |event| { event.stop_propagation(); run_action(Action::Cancel); }
                     ) { Icon(icon = CROSS, size = IconSize::Sm) }
                 } else {
                     Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost,
-                        a11y:label = {tr("Remove record")}, attr:title = {tr("Remove")},
+                        a11y:label = live("Remove record"), attr:title = live_title("Remove"),
                         on:click = move |event| { event.stop_propagation(); run_action(Action::Remove); }
                     ) { Icon(icon = CROSS, size = IconSize::Sm) }
                 }

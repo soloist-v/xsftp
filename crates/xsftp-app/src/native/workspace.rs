@@ -1,4 +1,4 @@
-use crate::i18n::{tf, tr};
+use crate::i18n::{live, live_title, localized, tf, tr};
 use xsftp_core::{WindowModel, PROTOCOL_SFTP, TAB_BROWSER, TAB_TERMINAL};
 use zgui::geom::{Css, CssPx, Point};
 use zgui::prelude::*;
@@ -483,11 +483,11 @@ fn TitleBar() -> impl IntoView {
             Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost,
                 on:click = move |_| workbench.session_dialog.set(true)
             ) {
-                {t("menu.sessions")}
+                {localized(|| t("menu.sessions"))}
             }
             SettingsDialog()
             DropdownMenu {
-                DropdownMenuTrigger(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, a11y:label = {tr("Workspace menu")}) {
+                DropdownMenuTrigger(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, a11y:label = live("Workspace menu")) {
                     Icon(icon = ELLIPSIS, size = IconSize::Sm)
                 }
                 DropdownMenuContent {
@@ -501,7 +501,7 @@ fn TitleBar() -> impl IntoView {
                 }
             }
             row(class = "title-bar-drag", on:pointer_down = window.move_drag_handler()) {
-                text(class = "top-status") {{transfer_status}}
+                text(class = "top-status") {{localized(transfer_status)}}
             }
             if move || !cfg!(target_os = "macos") {
                 WindowButtons()
@@ -526,15 +526,15 @@ fn WindowButtons() -> impl IntoView {
     view! {
         row(class = "window-buttons") {
             Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, class = "window-button",
-                a11y:label = t("window.min"), attr:title = t("window.min"),
+                a11y:label = localized(|| t("window.min")), attr:title = localized(|| Some(t("window.min").to_owned())),
                 on:click = move |_| window.with_value(WindowHandle::minimize)
             ) { Icon(icon = MINUS, size = IconSize::Sm) }
             Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, class = "window-button",
-                a11y:label = maximize_label, attr:title = move || Some(maximize_label().to_owned()),
+                a11y:label = localized(maximize_label), attr:title = localized(move || Some(maximize_label().to_owned())),
                 on:click = move |_| window.with_value(WindowHandle::toggle_maximized)
             ) { Icon(icon = maximize_icon, size = IconSize::Sm) }
             Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, class = "window-button window-close",
-                a11y:label = t("window.close"), attr:title = t("window.close"),
+                a11y:label = localized(|| t("window.close")), attr:title = localized(|| Some(t("window.close").to_owned())),
                 on:click = move |_| window.with_value(WindowHandle::close)
             ) { Icon(icon = CROSS, size = IconSize::Sm) }
         }
@@ -627,8 +627,8 @@ fn Pane(pane: u32) -> impl IntoView {
             }
         ) {
             if move || folded() {
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = {tr("Expand pane")},
-                    attr:title = {tr("Expand pane")},
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = live("Expand pane"),
+                    attr:title = live_title("Expand pane"),
                     on:click = move |_| toggle()
                 ) { Icon(icon = PANEL_LEFT, size = IconSize::Sm) }
                 text(class = "folded-pane-count") {{move || tabs().len().to_string()}}
@@ -663,16 +663,16 @@ fn Pane(pane: u32) -> impl IntoView {
                         }
                     }
                     row(class = "pane-actions") {
-                        Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = {tr("New pane")},
-                            attr:title = {tr("New pane")},
+                        Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = live("New pane"),
+                            attr:title = live_title("New pane"),
                             on:click = move |_| workbench.split_pane(pane)
                         ) { Icon(icon = SPLIT_PANE, size = IconSize::Sm) }
-                        Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = {tr("Collapse pane")},
-                            attr:title = {tr("Collapse pane")},
+                        Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = live("Collapse pane"),
+                            attr:title = live_title("Collapse pane"),
                             on:click = move |_| toggle()
                         ) { Icon(icon = PANEL_LEFT, size = IconSize::Sm) }
-                        Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = {tr("Open session manager")},
-                            attr:title = {tr("Open session manager")},
+                        Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, a11y:label = live("Open session manager"),
+                            attr:title = live_title("Open session manager"),
                             on:click = move |_| {
                                 workbench.focused.set(pane);
                                 workbench.session_dialog.set(true);
@@ -734,7 +734,7 @@ fn TabHeader(tab: Tab) -> impl IntoView {
         ContextMenu {
             ContextMenuTrigger(class = "tab-wrap") {
                 row(class = "tab-header", node_ref = header_ref,
-                    attr:title = tooltip,
+                    attr:title = localized(tooltip),
                     class:chosen = move || tab_id.with_value(|id| workbench.selected(pane, id)),
                     class:dragging = move || tab_id.with_value(|id| tab_drag.is_dragging(id)),
                     on:pointer_down:capture = move |event| {
@@ -789,17 +789,17 @@ fn TabHeader(tab: Tab) -> impl IntoView {
                         box(class = "tab-drop-indicator before", a11y:hidden = true) {}
                     }
                     TabsTrigger(value = tab.id.clone(), class = "tab-trigger", class:terminal-tab = is_terminal,
-                        a11y:label = move || if is_terminal { format!("{}，{}", title(), terminal_status().label()) } else { title() }
+                        a11y:label = localized(move || if is_terminal { format!("{}，{}", title(), terminal_status().label()) } else { title() })
                     ) {
                         if move || is_terminal {
                             TerminalStatus(status = Signal::derive_local(terminal_status), endpoint = endpoint)
                         } else {
                             Icon(icon = TAB_FOLDER, size = IconSize::Sm, class = "tab-kind-icon")
                         }
-                        {title}
+                        {localized(title)}
                     }
                     Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, class = "close-tab",
-                        a11y:label = {tr("Close tab")},
+                        a11y:label = live("Close tab"),
                         on:pointer_down = move |event| event.stop_propagation(),
                         on:click = move |event| {
                             event.stop_propagation();
@@ -875,10 +875,10 @@ fn TerminalStatus(
                 )
             }
             TooltipContent(placement = Placement::BOTTOM) {
-                {move || endpoint.with_value(|endpoint| match endpoint {
+                {localized(move || endpoint.with_value(|endpoint| match endpoint {
                     Some(endpoint) => format!("{} · {endpoint}", status.get().label()),
                     None => status.get().label().into(),
-                })}
+                }))}
             }
         }
     }

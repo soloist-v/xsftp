@@ -307,7 +307,6 @@
   "Resize transfer queue": "전송 대기열 높이 조절",
   "Resize {column}": "{column} 열 너비 조정",
   "Restart": "다시 시작",
-  "Restart xsftp to apply the language change.": "언어 변경을 적용하려면 xsftp를 다시 시작하세요.",
   "Restore": "복원",
   "Resume": "재개",
   "Resume / retry": "재개 / 다시 시도",

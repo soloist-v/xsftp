@@ -307,7 +307,6 @@
   "Resize transfer queue": "転送キューの高さを調整",
   "Resize {column}": "{column}列の幅を変更",
   "Restart": "再起動",
-  "Restart xsftp to apply the language change.": "言語の変更を適用するには xsftp を再起動してください。",
   "Restore": "元に戻す",
   "Resume": "再開",
   "Resume / retry": "再開 / 再試行",

@@ -26,6 +26,7 @@ use crate::runtime::core;
 
 #[component]
 pub fn ShellView(window_id: String) -> Element {
+    crate::i18n::use_language();
     let mut shell = Shell {
         window_id: use_signal(|| window_id.clone()),
         tabs: use_signal(Vec::new),

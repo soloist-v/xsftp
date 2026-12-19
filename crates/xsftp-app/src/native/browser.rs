@@ -1,4 +1,4 @@
-use crate::i18n::{tf, tr};
+use crate::i18n::{live, live_title, localized, tf, tr};
 use std::collections::BTreeSet;
 use std::sync::atomic::AtomicU64;
 use std::time::{Duration, Instant};
@@ -964,10 +964,10 @@ pub fn Directory(tab: Tab) -> impl IntoView {
             }
         ) {
             row(class = "address-bar") {
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("Back")}, a11y:label = {tr("Back")},
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = live_title("Back"), a11y:label = live("Back"),
                     disabled = can_back, on:click = move |_| browser.back()
                 ) { Icon(icon = ARROW_LEFT, size = IconSize::Sm) }
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("Up")}, a11y:label = {tr("Up")},
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = live_title("Up"), a11y:label = live("Up"),
                     on:click = move |_| browser.up()
                 ) { Icon(icon = ARROW_UP, size = IconSize::Sm) }
                 Input(value = address, label = {tr("Address")}, class = "address",
@@ -976,31 +976,33 @@ pub fn Directory(tab: Tab) -> impl IntoView {
                         event.prevent_default();
                     }
                 )
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Outline, attr:title = {tr("Go to address")}, a11y:label = {tr("Go to address")},
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Outline, attr:title = live_title("Go to address"), a11y:label = live("Go to address"),
                     on:click = move |_| browser.go_address()
                 ) { Icon(icon = ARROW_RIGHT, size = IconSize::Sm) }
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("Filter current directory (Ctrl+F)")}, a11y:label = {tr("Filter current directory")},
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = live_title("Filter current directory (Ctrl+F)"), a11y:label = live("Filter current directory"),
                     on:click = move |_| if browser.filter_open.get_untracked() { browser.close_filter() } else { browser.show_filter() }
                 ) { Icon(icon = SEARCH, size = IconSize::Sm) }
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("New folder")}, a11y:label = {tr("New folder")},
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = live_title("New folder"), a11y:label = live("New folder"),
                     on:click = move |_| browser.command(FileAction::Mkdir)
                 ) { Icon(icon = FOLDER_ADD, size = IconSize::Sm) }
-                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("Reconnect and refresh")}, a11y:label = {tr("Refresh")},
+                Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = live_title("Reconnect and refresh"), a11y:label = live("Refresh"),
                     on:click = move |_| browser.request(Navigation::Reconnect)
                 ) { Icon(icon = RELOAD, size = IconSize::Sm) }
             }
             if move || browser.filter_open.get() {
                 row(class = "file-filter-bar") {
-                    Input(value = browser.filter, node_ref = browser.filter_input,
-                        label = {tr("Filter current directory")}, placeholder = {tr("Filter this folder by filename…")}, class = "address",
-                        on:key_down = move |event| match event.key.as_str() {
-                            Some("Escape") => { browser.close_filter(); event.prevent_default(); }
-                            Some("Enter") => { browser.viewport_focus.focus(); event.prevent_default(); }
-                            _ => {}
-                        }
-                    )
+                    {{localized(move || view! {
+                        Input(value = browser.filter, node_ref = browser.filter_input,
+                            label = {tr("Filter current directory")}, placeholder = {tr("Filter this folder by filename…")}, class = "address",
+                            on:key_down = move |event| match event.key.as_str() {
+                                Some("Escape") => { browser.close_filter(); event.prevent_default(); }
+                                Some("Enter") => { browser.viewport_focus.focus(); event.prevent_default(); }
+                                _ => {}
+                            }
+                        )
+                    })}}
                     text(class = "muted") {{move || format!("{} / {}", count.get(), total_count.get())}}
-                    Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = {tr("Close filter")}, a11y:label = {tr("Close filter")},
+                    Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost, attr:title = live_title("Close filter"), a11y:label = live("Close filter"),
                         on:click = move |_| browser.close_filter()
                     ) { Icon(icon = CROSS, size = IconSize::Sm) }
                 }
@@ -1020,11 +1022,13 @@ pub fn Directory(tab: Tab) -> impl IntoView {
                     Some(if width > 0.0 { format!("{width}px") } else { "100%".into() })
                 }
             ) {
-                row(class = "file-columns") {
-                    ColumnHeader(browser = browser, column = Sort::Name, label = {tr("Name")}, class = "file-name")
-                    ColumnHeader(browser = browser, column = Sort::Size, label = {tr("Size")}, class = "file-size")
-                    ColumnHeader(browser = browser, column = Sort::Modified, label = {tr("Modified")}, class = "file-date")
-                }
+                {{localized(move || view! {
+                    row(class = "file-columns") {
+                        ColumnHeader(browser = browser, column = Sort::Name, label = {tr("Name")}, class = "file-name")
+                        ColumnHeader(browser = browser, column = Sort::Size, label = {tr("Size")}, class = "file-size")
+                        ColumnHeader(browser = browser, column = Sort::Modified, label = {tr("Modified")}, class = "file-date")
+                    }
+                })}}
             }
             if move || browser.busy.get() {
                 box(class = "directory-loading-bar", a11y:hidden = true) {}
@@ -1091,18 +1095,18 @@ pub fn Directory(tab: Tab) -> impl IntoView {
                             text(class = "error-text") {{move || browser.error.get().unwrap_or_default()}}
                             Button(variant = ButtonVariant::Outline, size = ButtonSize::Sm,
                                 on:click = move |_| browser.request(Navigation::Reconnect)
-                            ) { {tr("Reconnect")} }
+                            ) { {live("Reconnect")} }
                         }
                     } else {
                         if move || count.get() == 0 && !browser.busy.get() {
-                            text(class = "file-message") {{move || if has_filter() { tr("No matching files") } else { tr("Folder is empty") }}}
+                            text(class = "file-message") {{localized(move || if has_filter() { tr("No matching files") } else { tr("Folder is empty") })}}
                         }
                     }
                 }
                 ContextMenuContent { FileMenu(browser = browser, use_selection = menu_on_name) }
             }
             row(class = "directory-footer") {
-                text {{move || if browser.busy.get() { {tr("Reading directory…")}.into() }
+                text {{localized(move || if browser.busy.get() { {tr("Reading directory…")}.into() }
                     else {
                         let shown = count.get();
                         let total = total_count.get();
@@ -1114,11 +1118,11 @@ pub fn Directory(tab: Tab) -> impl IntoView {
                         };
                         if selected > 0 { tf("{summary} · Selected: {selected}", &[("summary", summary), ("selected", selected.to_string())]) } else { summary }
                     }
-                }}
+                )}}
                 spacer()
-                text {{move || browser.session.with_value(|session| if session.is_local() { {tr("Local filesystem")}.into() }
+                text {{localized(move || browser.session.with_value(|session| if session.is_local() { {tr("Local filesystem")}.into() }
                     else { format!("{} · {}", session.protocol.to_uppercase(), session.endpoint()) })
-                }}
+                )}}
             }
         }
     })

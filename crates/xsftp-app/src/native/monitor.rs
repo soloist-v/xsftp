@@ -1,4 +1,4 @@
-use crate::i18n::{tf, tr};
+use crate::i18n::{live, live_title, localized, tf, tr};
 use std::{sync::Arc, time::Duration};
 
 use tokio_util::sync::CancellationToken;
@@ -308,21 +308,21 @@ fn MonitorBody(
         ) {
             column(class = "monitor-title") {
                 text(class = "section-title one-line") { {title} }
-                text(class = "muted one-line") {{move || {
+                text(class = "muted one-line") {{localized(move || {
                     let system = stats().system;
                     if system.hostname.is_empty() { {tr("Server monitoring")}.into() }
                     else { format!("{} · {}", system.hostname, system.system) }
-                }}}
+                })}}
             }
             row(class = "monitor-header-actions") {
                 Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost,
-                    a11y:label = move || if minimized.get() { tr("Expand monitor panel") } else { tr("Collapse monitor panel") },
-                    attr:title = move || Some(if minimized.get() { tr("Expand") } else { tr("Collapse") }.to_owned()),
+                    a11y:label = localized(move || if minimized.get() { tr("Expand monitor panel") } else { tr("Collapse monitor panel") }),
+                    attr:title = localized(move || Some(if minimized.get() { tr("Expand") } else { tr("Collapse") }.to_owned())),
                     on:pointer_down = move |event| event.stop_propagation(),
                     on:click = move |_| minimized.update(|value| *value = !*value)
                 ) { Icon(icon = toggle_icon, size = IconSize::Sm) }
                 Button(size = ButtonSize::IconSm, variant = ButtonVariant::Ghost,
-                    a11y:label = {tr("Close monitor panel")}, attr:title = {tr("Close")},
+                    a11y:label = live("Close monitor panel"), attr:title = live_title("Close"),
                     on:pointer_down = move |event| event.stop_propagation(),
                     on:click = move |_| { let _ = on_close.try_run(()); }
                 ) { Icon(icon = CROSS, size = IconSize::Sm) }
@@ -334,28 +334,30 @@ fn MonitorBody(
                     text(class = "error-text") {{move || error.get()}}
                     if move || data.with(Option::is_none) {
                         if move || connecting.get() {
-                            text(class = "muted") { {tr("Connecting and reading server information…")} }
+                            text(class = "muted") { {live("Connecting and reading server information…")} }
                         }
                     } else {
                         row(class = "monitor-meta") {
-                            text {{move || tf("CPU cores: {count}", &[("count", stats().logical_cpus.to_string())])}}
+                            text {{localized(move || tf("CPU cores: {count}", &[("count", stats().logical_cpus.to_string())]))}}
                             spacer()
-                            text(class = "muted") {{move || tf("Uptime: {duration}", &[("duration", format_duration(stats().uptime_seconds as u64))])}}
+                            text(class = "muted") {{localized(move || tf("Uptime: {duration}", &[("duration", format_duration(stats().uptime_seconds as u64))]))}}
                         }
-                        Meter(label = "CPU", value = Signal::derive_local(move || stats().cpu_percent),
-                            description = Signal::derive_local(move || {
-                                let system = stats().system;
-                                format!("{}  {}", system.arch, system.cpu_model)
-                            }))
-                        Meter(label = {tr("Memory")}, value = Signal::derive_local(move || stats().memory.as_ref().filter(|mem| mem.total > 0)
-                            .map(|mem| 100.0 * mem.used as f64 / mem.total as f64)),
-                            description = Signal::derive_local(move || stats().memory.as_ref().map(|mem|
-                                format!("{} / {}", format_bytes(mem.used), format_bytes(mem.total))).unwrap_or_default()))
-                        text(class = "field-label") { {tr("Filesystems")} }
+                        {{localized(move || view! {
+                            Meter(label = "CPU", value = Signal::derive_local(move || stats().cpu_percent),
+                                description = Signal::derive_local(move || {
+                                    let system = stats().system;
+                                    format!("{}  {}", system.arch, system.cpu_model)
+                                }))
+                            Meter(label = {tr("Memory")}, value = Signal::derive_local(move || stats().memory.as_ref().filter(|mem| mem.total > 0)
+                                .map(|mem| 100.0 * mem.used as f64 / mem.total as f64)),
+                                description = Signal::derive_local(move || stats().memory.as_ref().map(|mem|
+                                    format!("{} / {}", format_bytes(mem.used), format_bytes(mem.total))).unwrap_or_default()))
+                        })}}
+                        text(class = "field-label") { {live("Filesystems")} }
                         for mount in move || stats().disks.into_iter().map(|disk| disk.mount).collect::<Vec<_>>(), key = |mount: &String| mount.clone() {
                             Disk(mount = mount, stats = data)
                         }
-                        text(class = "field-label") { {tr("Network interfaces")} }
+                        text(class = "field-label") { {live("Network interfaces")} }
                         for name in move || stats().networks.into_iter().map(|net| net.name).collect::<Vec<_>>(), key = |name: &String| name.clone() {
                             Interface(name = name, stats = data)
                         }

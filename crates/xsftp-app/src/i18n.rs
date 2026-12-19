@@ -1,12 +1,12 @@
 //! Shared interface translations. Catalog keys are English source messages.
-//! Language is selected once at startup so open editors and terminals keep their state.
+//! Views subscribe to the active language without replacing the windows they belong to.
 use std::{
     collections::BTreeMap,
-    sync::{
-        atomic::{AtomicU8, Ordering},
-        OnceLock,
-    },
+    sync::{LazyLock, OnceLock},
 };
+
+#[cfg(feature = "native")]
+use zgui::reactive::{prelude::*, ArcRwSignal};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -67,7 +67,14 @@ impl Language {
     }
 }
 
-static LANGUAGE: AtomicU8 = AtomicU8::new(Language::English as u8);
+#[cfg(feature = "native")]
+static LANGUAGE: LazyLock<ArcRwSignal<Language>> =
+    LazyLock::new(|| ArcRwSignal::new(Language::English));
+
+#[cfg(all(feature = "legacy", not(feature = "native")))]
+static LANGUAGE: LazyLock<tokio::sync::watch::Sender<Language>> =
+    LazyLock::new(|| tokio::sync::watch::channel(Language::English).0);
+
 const CATALOGS: [&str; 6] = [
     include_str!("../locales/zh-CN.json"),
     include_str!("../locales/en.json"),
@@ -118,22 +125,73 @@ fn system_language() -> Option<String> {
     }
     None
 }
-pub fn initialize(preference: &str) {
-    LANGUAGE.store(
-        resolve(preference, system_language().as_deref()) as u8,
-        Ordering::Relaxed,
-    );
+/// Publish only the effective language, after the settings have been saved.
+pub fn apply_language(preference: &str) {
+    let next = resolve(preference, system_language().as_deref());
+    #[cfg(feature = "native")]
+    if LANGUAGE.get_untracked() != next {
+        LANGUAGE.set(next);
+    }
+    #[cfg(all(feature = "legacy", not(feature = "native")))]
+    LANGUAGE.send_if_modified(|current| {
+        let changed = *current != next;
+        *current = next;
+        changed
+    });
 }
+
+// Keep ordinary lookups usable in background work and event handlers. Only
+// subscribe the view that renders a label, not its stateful parent component.
+#[cfg(feature = "native")]
 fn language() -> Language {
-    match LANGUAGE.load(Ordering::Relaxed) {
-        0 => Language::Chinese,
-        2 => Language::Japanese,
-        3 => Language::Korean,
-        4 => Language::French,
-        5 => Language::Spanish,
-        _ => Language::English,
+    LANGUAGE.get_untracked()
+}
+
+#[cfg(feature = "native")]
+pub fn localized<T>(render: impl Fn() -> T) -> impl Fn() -> T {
+    move || {
+        LANGUAGE.track();
+        render()
     }
 }
+
+#[cfg(feature = "native")]
+pub fn live(source: &'static str) -> impl Fn() -> &'static str + Copy {
+    move || translated(LANGUAGE.get(), source)
+}
+
+#[cfg(feature = "native")]
+pub fn live_title(source: &'static str) -> impl Fn() -> Option<String> {
+    move || Some(translated(LANGUAGE.get(), source).to_owned())
+}
+
+#[cfg(all(feature = "legacy", not(feature = "native")))]
+pub fn use_language() {
+    use dioxus::prelude::*;
+    let mut active = use_context_provider(|| Signal::new(*LANGUAGE.borrow()));
+    use_future(move || async move {
+        let mut changes = LANGUAGE.subscribe();
+        loop {
+            active.set(*changes.borrow_and_update());
+            if changes.changed().await.is_err() {
+                break;
+            }
+        }
+    });
+}
+
+#[cfg(all(feature = "legacy", not(feature = "native")))]
+fn language() -> Language {
+    use dioxus::prelude::*;
+    // Each desktop window has its own Dioxus runtime and reactive scopes.
+    if let Some(active) = dioxus_core::Runtime::try_current().and_then(|rt| {
+        rt.consume_context_from_scope::<Signal<Language>>(rt.try_current_scope_id()?)
+    }) {
+        return *active.read();
+    }
+    *LANGUAGE.borrow()
+}
+
 fn translated(language: Language, source: &'static str) -> &'static str {
     catalogs()[language as usize]
         .get(source)
@@ -612,6 +670,30 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "native")]
+    #[test]
+    #[ignore = "changes the process-wide language, run separately from English formatting tests"]
+    fn mounted_labels_follow_saved_language() {
+        use zgui::reactive::{flush, install, Mounted, RenderEffect, RwSignal};
+
+        install().unwrap();
+        let root = Mounted::new();
+        let settings = live("Settings");
+        let sessions = localized(|| t("menu.sessions"));
+        let (labels, _effect) = root.with(|| {
+            let labels = RwSignal::new(("", ""));
+            let effect = RenderEffect::new(move |_| labels.set((settings(), sessions())));
+            (labels, effect)
+        });
+        assert_eq!(labels.get_untracked(), ("Settings", "Sessions"));
+        apply_language("zh-CN");
+        flush();
+        assert_eq!(labels.get_untracked(), ("设置", "会话"));
+        apply_language("en");
+        flush();
+        assert_eq!(labels.get_untracked(), ("Settings", "Sessions"));
+    }
+
     #[test]
     fn filenames_and_paths_are_substituted_once_and_kept_literal() {
         let filename = "文件 {count} '日本語' 한국어";
@@ -669,7 +751,7 @@ mod tests {
             include_str!("format.rs"),
             include_str!("platform/desktop.rs"),
         ] {
-            for marker in ["tr(", "tf("] {
+            for marker in ["tr(", "tf(", "live(", "live_title("] {
                 for (index, _) in source.match_indices(marker) {
                     if source[..index]
                         .chars()

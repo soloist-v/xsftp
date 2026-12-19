@@ -1,4 +1,4 @@
-use crate::i18n::tr;
+use crate::i18n::{live, localized, tr};
 use std::{
     cell::Cell,
     sync::Arc,
@@ -516,7 +516,7 @@ pub fn Terminal(tab: Tab) -> impl IntoView {
         .session(&tab.session)
         .is_some_and(|session| session.is_local());
     let Some(terminal) = tab.terminal else {
-        return AnyView::new(view! { text { {tr("Terminal is not connected")} } });
+        return AnyView::new(view! { text { {live("Terminal is not connected")} } });
     };
     let (frame, scroll) = terminal.link.snapshot_with_scroll();
     let connection = RwSignal::from(terminal.connection.clone());
@@ -630,25 +630,27 @@ pub fn Terminal(tab: Tab) -> impl IntoView {
         column(class = "terminal") {
             if move || term.find.get() {
                 row(class = "terminal-find") {
-                    Input(value = query, node_ref = term.find_box, label = {tr("Find terminal output")}, placeholder = {tr("Find terminal output")},
-                        class = "address", on:key_down = move |event| match event.key.as_str() {
-                            Some("Enter") => {
-                                term.link.with_value(|link| link.find_step(!event.modifiers.shift()));
-                                event.prevent_default();
+                    {{localized(move || view! {
+                        Input(value = query, node_ref = term.find_box, label = {tr("Find terminal output")}, placeholder = {tr("Find terminal output")},
+                            class = "address", on:key_down = move |event| match event.key.as_str() {
+                                Some("Enter") => {
+                                    term.link.with_value(|link| link.find_step(!event.modifiers.shift()));
+                                    event.prevent_default();
+                                }
+                                Some("Escape") => { term.close_find(); event.prevent_default(); }
+                                _ => {}
                             }
-                            Some("Escape") => { term.close_find(); event.prevent_default(); }
-                            _ => {}
-                        }
-                    )
+                        )
+                    })}}
                     text(class = "muted") {{move || {
                         term.scroll.track();
                         term.screen.track();
                         let found = term.link.with_value(TerminalLink::find_summary);
                         format!("{} / {}", found.current, found.total)
                     }}}
-                    Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, on:click = move |_| term.link.with_value(|link| link.find_step(false))) { {tr("Previous")} }
-                    Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, on:click = move |_| term.link.with_value(|link| link.find_step(true))) { {tr("Next")} }
-                    Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, on:click = move |_| term.close_find()) { {tr("Close")} }
+                    Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, on:click = move |_| term.link.with_value(|link| link.find_step(false))) { {live("Previous")} }
+                    Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, on:click = move |_| term.link.with_value(|link| link.find_step(true))) { {live("Next")} }
+                    Button(size = ButtonSize::Sm, variant = ButtonVariant::Ghost, on:click = move |_| term.close_find()) { {live("Close")} }
                 }
             }
             row(class = "terminal-content") {
@@ -732,7 +734,7 @@ pub fn Terminal(tab: Tab) -> impl IntoView {
                                 TerminalRow(term = term, index = index)
                             }
                             field(class = "terminal-input", node_ref = term.input, tabindex = Focus::Sequential,
-                                a11y:role = Role::TextInput, a11y:label = {tr("Terminal input")},
+                                a11y:role = Role::TextInput, a11y:label = live("Terminal input"),
                                 style:left = move || Some(pixels(PADDING + caret.get().0 as f32 * term.cell_width.get())),
                                 style:top = move || Some(pixels(PADDING + caret.get().1 as f32 * LINE)),
                                 on:focus_out = move |_| term.composing.set(false)
@@ -867,7 +869,7 @@ fn HistoryBar(term: TerminalView) -> impl IntoView {
     };
     view! {
         control(class = "terminal-history", tabindex = Focus::Sequential,
-            a11y:label = {tr("Terminal history scrollbar")}, a11y:role = Role::ScrollBar,
+            a11y:label = live("Terminal history scrollbar"), a11y:role = Role::ScrollBar,
             on:pointer_down = move |event| {
                 if event.button == Some(PointerButton::Primary) && term.scroll.get_untracked().history != 0 {
                     seek(event);

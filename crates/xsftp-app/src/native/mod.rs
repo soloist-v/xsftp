@@ -52,7 +52,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         Ok::<_, xsftp_core::Error>((core, first, sessions, settings, themes))
     })?;
-    crate::i18n::initialize(&settings.language);
+    crate::i18n::apply_language(&settings.language);
     let (width, height) = window_size(&first);
     let app = app()
         .with_application_id("dev.xsftp")

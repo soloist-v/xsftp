@@ -25,7 +25,7 @@ pub fn SettingsDialog() -> impl IntoView {
     let dismiss_attrs = Attrs::new().state(UiState::DISABLED, move || busy.get());
     view! {
         Dialog(open = binding) {
-            DialogTrigger(size = ButtonSize::Sm, variant = ButtonVariant::Ghost) { {tr("Settings")} }
+            DialogTrigger(size = ButtonSize::Sm, variant = ButtonVariant::Ghost) { {crate::i18n::live("Settings")} }
             DialogContent(class = "settings-dialog", dismiss_on_outside_press = false, dismiss_control = false,
                 dismiss_on_escape = Signal::derive_local(move || !busy.get())
             ) {
@@ -95,6 +95,7 @@ fn SettingsForm(
             busy.set(false);
             match result {
                 Ok(settings) => {
+                    crate::i18n::apply_language(&settings.language);
                     workbench.app.settings.set(settings);
                     open.set(false);
                 }
@@ -115,7 +116,6 @@ fn SettingsForm(
                         }
                     }
                 }
-                text(class = "muted") { {tr("Restart xsftp to apply the language change.")} }
                 text(class = "field-label") { {tr("Appearance theme")} }
                 Select(value = theme) {
                     SelectTrigger(disabled = busy, class = "form-select", label = {tr("Appearance theme")}) { SelectValue() }

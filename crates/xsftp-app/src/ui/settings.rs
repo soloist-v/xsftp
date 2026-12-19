@@ -45,7 +45,6 @@ pub fn SettingsTab() -> Element {
                         on_change: move |value| language.set(value),
                     }
                 }
-                p { class: "muted", {crate::i18n::tr("Restart xsftp to apply the language change.")} }
                 label { {t("settings.theme")}
                     Select {
                         value: current_theme.clone(),
@@ -108,7 +107,10 @@ pub fn SettingsTab() -> Element {
                         };
                         spawn_core(async move { core().update_settings(&settings).await.map(|_| settings) }, move |result| {
                             match result {
-                                Ok(settings) => shell.settings.set(settings),
+                                Ok(settings) => {
+                                    crate::i18n::apply_language(&settings.language);
+                                    shell.settings.set(settings);
+                                }
                                 Err(err) => show_error(shell, err.to_string()),
                             }
                         });

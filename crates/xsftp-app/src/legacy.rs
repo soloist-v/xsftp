@@ -14,7 +14,7 @@ pub(crate) fn run() {
         }
     };
     if let Ok(settings) = runtime::runtime().block_on(services.settings()) {
-        crate::i18n::initialize(&settings.language);
+        crate::i18n::apply_language(&settings.language);
     }
     runtime::install_core(services);
     let windows = runtime::runtime()
