@@ -2779,7 +2779,7 @@ dependencies = [
 [[package]]
 name = "fontique"
 version = "0.11.1"
-source = "git+https://github.com/soloist-v/zgui.git?rev=1de4dd1079809a45aa8da4507c331256a568590e#1de4dd1079809a45aa8da4507c331256a568590e"
+source = "git+https://github.com/soloist-v/zgui.git?rev=566f773488a7025142c99edb1c32b0f5cebf7159#566f773488a7025142c99edb1c32b0f5cebf7159"
 dependencies = [
  "hashbrown 0.17.2",
  "linebender_resource_handle",

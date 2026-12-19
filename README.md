@@ -32,9 +32,9 @@ The screenshots use a temporary Linux compatibility build, sample files, and a l
 
 ## Getting started
 
-1. Open **Sessions (会话) → New session (新建会话)** in the toolbar. Enter the protocol, host, and authentication details.
-2. Choose **Open files (打开文件)** to open the connection in the active pane. Use the other pane for a local directory or a second remote session.
-3. Copy files from the source pane and paste them into the destination directory. The **Transfers (传输)** panel shows task status and progress.
+1. Open **Sessions → New session** in the toolbar. Enter the protocol, host, and authentication details.
+2. Choose **Open files** to open the connection in the active pane. Use the other pane for a local directory or a second remote session.
+3. Copy files from the source pane and paste them into the destination directory. The **Transfers** panel shows task status and progress.
 
 The app stores sessions, themes, saved workspaces, and transfer history in its data directory. Set `XSFTP_DATA` to use a separate directory.
 
