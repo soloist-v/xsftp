@@ -252,15 +252,18 @@ pub fn show_error(shell: Shell, text: impl Into<String>) {
     show_toast(shell, text, TOAST_SECS);
 }
 
-pub fn copy_text(mut shell: Shell, text: String) {
+pub fn copy_text(shell: Shell, text: String) {
     if text.is_empty() { return; }
+    finish_copy(shell, crate::platform::clipboard::write_text(text));
+}
+
+pub fn finish_copy(mut shell: Shell, request: crate::platform::clipboard::Request<()>) {
     // Copying text replaces a previous file selection, as it does in the OS.
     core().set_clipboard(xsftp_core::ClipOp::Copy, Vec::new());
     shell.clip_count.set(0);
-    let request = crate::platform::clipboard::write_text(text);
     spawn_core(async move { crate::platform::clipboard::receive(request).await }, move |result| {
         match result {
-            Ok(()) => show_error(shell, "已复制"),
+            Ok(()) => show_toast(shell, crate::i18n::tr("Copied to clipboard"), TOAST_SECS),
             Err(error) => show_error(shell, error),
         }
     });

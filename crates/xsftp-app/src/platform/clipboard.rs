@@ -5,6 +5,9 @@ use std::path::PathBuf;
 use std::sync::{mpsc, OnceLock};
 
 use tokio::sync::oneshot;
+use xsftp_core::{Secrets, Session, StoredSecret};
+
+use crate::i18n::tr;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Contents {
@@ -20,6 +23,18 @@ enum Command {
     #[cfg(any(test, all(feature = "legacy", not(feature = "native"))))]
     ReadText(oneshot::Sender<Result<String, String>>),
     Write { text: String, internal: bool, reply: oneshot::Sender<Result<(), String>> },
+    WritePassword { secrets: Secrets, stored: StoredSecret, reply: oneshot::Sender<Result<(), String>> },
+}
+
+fn set_password(native: &mut arboard::Clipboard, password: String) -> Result<(), arboard::Error> {
+    let set = native.set();
+    #[cfg(windows)]
+    let set = arboard::SetExtWindows::exclude_from_monitoring(set);
+    #[cfg(target_os = "linux")]
+    let set = arboard::SetExtLinux::exclude_from_history(set);
+    #[cfg(target_os = "macos")]
+    let set = arboard::SetExtApple::exclude_from_history(set);
+    set.text(password)
 }
 
 fn sender() -> &'static mpsc::Sender<Command> {
@@ -65,6 +80,15 @@ fn sender() -> &'static mpsc::Sender<Command> {
                         if result.is_ok() && internal { internal_text = Some(text); }
                         let _ = reply.send(result);
                     }
+                    Command::WritePassword { secrets, stored, reply } => {
+                        let result = secrets.load(&stored).ok()
+                            .filter(|password| !password.is_empty())
+                            .ok_or_else(|| tr("Could not read the saved password").to_owned())
+                            .and_then(|password| native.and_then(|native| set_password(native, password))
+                                .map_err(|error| format!("无法写入系统剪贴板：{error}")));
+                        if result.is_ok() { internal_text = None; }
+                        let _ = reply.send(result);
+                    }
                 }
             }
         }).expect("start clipboard worker");
@@ -89,6 +113,22 @@ pub fn read_text() -> Request<String> {
 
 pub fn write_text(text: String) -> Request<()> {
     write(text, false)
+}
+
+// Load on the clipboard worker so keyring access stays off the UI thread
+// and a slow lookup cannot overwrite a later copy.
+pub fn write_password(secrets: &Secrets, session: &Session) -> Request<()> {
+    let (tx, rx) = oneshot::channel();
+    if session.has_saved_password() {
+        let stored = StoredSecret {
+            keyring_id: session.keyring_id.clone(),
+            secret_blob: session.secret_blob.clone(),
+        };
+        let _ = sender().send(Command::WritePassword { secrets: secrets.clone(), stored, reply: tx });
+    } else {
+        let _ = tx.send(Err(tr("Could not read the saved password").into()));
+    }
+    rx
 }
 
 pub fn claim_internal(text: String) -> Request<()> {
@@ -134,5 +174,50 @@ mod tests {
         assert_eq!(runtime.block_on(receive(read_text())).unwrap(), "/路径/with spaces/报告.txt");
         assert_eq!(runtime.block_on(receive(read())).unwrap(), Contents::Empty);
         std::fs::remove_file(&paths[0]).unwrap();
+
+        // Exercise passwords in the same test so two tests never race on the clipboard.
+        check_password_copy(&mut other);
+    }
+
+    fn check_password_copy(other: &mut arboard::Clipboard) {
+        let runtime = crate::runtime::runtime();
+        let dir = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let secrets = Secrets::file_only(&dir).unwrap();
+        let password = "  fixture 密码  ";
+        let stored = secrets.store("ssh", password).unwrap();
+        let mut session = Session {
+            id: "ssh".into(),
+            name: "test".into(),
+            protocol: xsftp_core::PROTOCOL_SFTP.into(),
+            host: Some("box.example".into()),
+            port: None,
+            username: Some("user".into()),
+            auth_kind: xsftp_core::AUTH_PASSWORD.into(),
+            key_path: None,
+            keyring_id: stored.keyring_id,
+            secret_blob: stored.secret_blob,
+            ftp_passive: true,
+            ftp_explicit_tls: false,
+            home_dir: "~".into(),
+        };
+        runtime.block_on(receive(claim_internal(password.into()))).unwrap();
+        runtime.block_on(receive(write_password(&secrets, &session))).unwrap();
+        assert_eq!(other.get_text().unwrap(), password);
+        assert_eq!(runtime.block_on(receive(read())).unwrap(), Contents::Empty);
+
+        let first = write_password(&secrets, &session);
+        let second = write_text(session.host_port().unwrap());
+        runtime.block_on(receive(first)).unwrap();
+        runtime.block_on(receive(second)).unwrap();
+        assert_eq!(other.get_text().unwrap(), "box.example:22");
+
+        session.auth_kind = xsftp_core::AUTH_PRIVATE_KEY.into();
+        assert!(runtime.block_on(receive(write_password(&secrets, &session))).is_err());
+        assert_eq!(other.get_text().unwrap(), "box.example:22");
+        session.auth_kind = xsftp_core::AUTH_PASSWORD.into();
+        session.secret_blob = Some("invalid".into());
+        assert!(runtime.block_on(receive(write_password(&secrets, &session))).is_err());
+        assert_eq!(other.get_text().unwrap(), "box.example:22");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

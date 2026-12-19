@@ -10,7 +10,10 @@ use zgui_ui_icons::{
     set::{arrow::ARROW_LEFT, ui::ELLIPSIS},
 };
 
-use super::{dialogs::CheckRowProps, state::Workbench};
+use super::{
+    dialogs::{copy_text, finish_copy, CheckRowProps},
+    state::Workbench,
+};
 use crate::platform;
 
 #[derive(Clone)]
@@ -151,6 +154,9 @@ fn SessionRow(
     let app = Workbench::current();
     let local = session.is_local();
     let ssh = session.protocol == PROTOCOL_SFTP;
+    let no_address = session.host_port().is_none();
+    let no_username = session.username.as_deref().is_none_or(|user| user.trim().is_empty());
+    let no_password = !session.has_saved_password();
     let name = crate::i18n::session_name(&session).to_owned();
     let detail = if local {
         session.home_dir.clone()
@@ -200,6 +206,22 @@ fn SessionRow(
                 DropdownMenuContent {
                     MenuItem(on_select = UnsyncCallback::new(move |()| page.set(Page::Edit(stored.get_value())))) { {tr("Edit")} }
                     if move || !local {
+                        MenuSeparator()
+                        MenuItem(disabled = no_address, on_select = UnsyncCallback::new(move |()| {
+                            if let Some(address) = stored.with_value(Session::host_port) {
+                                copy_text(app, address);
+                            }
+                        })) { {tr("Copy IP:port")} }
+                        MenuItem(disabled = no_username, on_select = UnsyncCallback::new(move |()| {
+                            if let Some(username) = stored.with_value(|session| session.username.clone()) {
+                                copy_text(app, username);
+                            }
+                        })) { {tr("Copy username")} }
+                        MenuItem(disabled = no_password, on_select = UnsyncCallback::new(move |()| {
+                            let request = stored.with_value(|session| platform::clipboard::write_password(&app.core().secrets, session));
+                            finish_copy(app, request);
+                        })) { {tr("Copy password")} }
+                        MenuSeparator()
                         MenuItem(on_select = UnsyncCallback::new(move |()| step(MoveDirection::Up))) { {tr("Move up")} }
                         MenuItem(on_select = UnsyncCallback::new(move |()| step(MoveDirection::Down))) { {tr("Move down")} }
                         MenuSeparator()

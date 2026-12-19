@@ -596,6 +596,8 @@ button.danger { color: var(--danger); }
 }
 .session-item .meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 1.6; }
 .session-item .row-actions { flex-wrap: wrap; gap: 6px; }
+.session-item .select { width: auto; }
+.session-item .select-pop { min-width: 236px; }
 .session-form { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .session-fields {
   display: grid;

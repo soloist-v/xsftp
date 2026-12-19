@@ -80,6 +80,36 @@ impl Session {
         }
     }
 
+    fn effective_port(&self) -> Option<u16> {
+        self.port.or(match self.protocol.as_str() {
+            PROTOCOL_SFTP => Some(22),
+            PROTOCOL_FTP => Some(21),
+            _ => None,
+        })
+    }
+
+    /// The connection address, including the protocol's default port when omitted.
+    pub fn host_port(&self) -> Option<String> {
+        if self.is_local() {
+            return None;
+        }
+        let host = self.host.as_deref()?.trim();
+        if host.is_empty() {
+            return None;
+        }
+        let port = self.effective_port()?;
+        Some(if host.contains(':') && !host.starts_with('[') {
+            format!("[{host}]:{port}")
+        } else {
+            format!("{host}:{port}")
+        })
+    }
+
+    pub fn has_saved_password(&self) -> bool {
+        !self.is_local() && self.auth_kind == AUTH_PASSWORD
+            && (self.keyring_id.is_some() || self.secret_blob.is_some())
+    }
+
     /// True when both sessions reach the same file system: the same session,
     /// two local ones, or the same user on the same host and port. This permits
     /// rename-based moves and identifies aliases before copying file data.
@@ -109,14 +139,7 @@ impl Session {
                 .filter(|value| !value.is_empty())
                 .map(str::to_string)
         };
-        let port = |session: &Session| {
-            session.port.or(match session.protocol.as_str() {
-                PROTOCOL_SFTP => Some(22),
-                PROTOCOL_FTP => Some(21),
-                _ => None,
-            })
-        };
-        host(self).is_some() && host(self) == host(other) && port(self) == port(other) && user(self) == user(other)
+        host(self).is_some() && host(self) == host(other) && self.effective_port() == other.effective_port() && user(self) == user(other)
     }
 }
 
@@ -572,6 +595,40 @@ mod tests {
             ftp_explicit_tls: false,
             home_dir: "~".into(),
         }
+    }
+
+    #[test]
+    fn host_port_uses_connection_defaults_and_brackets_ipv6_once() {
+        let mut ssh = session("ssh", PROTOCOL_SFTP, Some("box.example"), None, Some("me"));
+        assert_eq!(ssh.host_port().as_deref(), Some("box.example:22"));
+        ssh.host = Some("192.0.2.1".into());
+        ssh.port = Some(2222);
+        assert_eq!(ssh.host_port().as_deref(), Some("192.0.2.1:2222"));
+        for host in ["2001:db8::1", "[2001:db8::1]"] {
+            ssh.host = Some(host.into());
+            assert_eq!(ssh.host_port().as_deref(), Some("[2001:db8::1]:2222"));
+        }
+        let ftp = session("ftp", PROTOCOL_FTP, Some("ftp.example"), None, Some("me"));
+        assert_eq!(ftp.host_port().as_deref(), Some("ftp.example:21"));
+        assert_eq!(session("local", PROTOCOL_LOCAL, None, None, None).host_port(), None);
+        assert_eq!(session("blank", PROTOCOL_SFTP, Some(" "), None, None).host_port(), None);
+    }
+
+    #[test]
+    fn saved_password_excludes_key_passphrases_and_local_sessions() {
+        let mut remote = session("ssh", PROTOCOL_SFTP, Some("host"), None, Some("me"));
+        remote.auth_kind = super::AUTH_PASSWORD.into();
+        assert!(!remote.has_saved_password());
+        remote.keyring_id = Some("keyring:ssh".into());
+        assert!(remote.has_saved_password());
+        remote.keyring_id = None;
+        remote.secret_blob = Some("encrypted".into());
+        assert!(remote.has_saved_password());
+        remote.auth_kind = super::AUTH_PRIVATE_KEY.into();
+        assert!(!remote.has_saved_password());
+        remote.auth_kind = super::AUTH_PASSWORD.into();
+        remote.protocol = PROTOCOL_LOCAL.into();
+        assert!(!remote.has_saved_password());
     }
 
     #[test]

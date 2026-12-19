@@ -51,7 +51,10 @@ pub fn copy_text(app: Workbench, text: String) {
     if text.is_empty() {
         return;
     }
-    let request = clipboard::write_text(text);
+    finish_copy(app, clipboard::write_text(text));
+}
+
+pub fn finish_copy(app: Workbench, request: clipboard::Request<()>) {
     app.scope(async move {
         match clipboard::receive(request).await {
             Ok(()) => app.notice(tr("Copied to clipboard")),

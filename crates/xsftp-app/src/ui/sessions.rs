@@ -4,9 +4,9 @@ use xsftp_core::{
 };
 
 use super::select::{Choice, Select};
-use super::state::{set_alive, show_error, spawn_core, Shell};
+use super::state::{copy_text, finish_copy, set_alive, show_error, spawn_core, Shell};
 use super::terminal::open_terminal;
-use crate::i18n::t;
+use crate::i18n::{t, tr};
 use crate::platform;
 use crate::runtime::core;
 
@@ -166,6 +166,7 @@ fn SessionList(on_edit: EventHandler<Session>) -> Element {
                         {t("sessions.edit")}
                     }
                     if session.id != LOCAL_SESSION_ID {
+                        SessionCopyMenu { session: session.clone() }
                         button {
                             disabled: index <= 1,
                             title: t("sessions.up_tip"),
@@ -202,6 +203,34 @@ fn SessionList(on_edit: EventHandler<Session>) -> Element {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+#[component]
+fn SessionCopyMenu(session: Session) -> Element {
+    let shell = use_context::<Shell>();
+    let address = session.host_port();
+    let mut choices = Vec::new();
+    if address.is_some() {
+        choices.push(Choice { value: "address".into(), label: tr("Copy IP:port").into() });
+    }
+    if session.username.as_deref().is_some_and(|user| !user.trim().is_empty()) {
+        choices.push(Choice { value: "username".into(), label: tr("Copy username").into() });
+    }
+    if session.has_saved_password() {
+        choices.push(Choice { value: "password".into(), label: tr("Copy password").into() });
+    }
+    rsx! {
+        Select {
+            value: tr("Copy").to_owned(),
+            choices,
+            on_change: move |field: String| match field.as_str() {
+                "address" => copy_text(shell, address.clone().unwrap_or_default()),
+                "username" => copy_text(shell, session.username.clone().unwrap_or_default()),
+                "password" => finish_copy(shell, platform::clipboard::write_password(&core().secrets, &session)),
+                _ => {}
             }
         }
     }
